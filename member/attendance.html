@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attendance | FitTrack</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="../assets/css/style.css">
+
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><i class="fa-solid fa-dumbbell"></i> FitTrack</div>
+  <nav class="nav">
+    <a href="dashboard.html" data-p="dashboard"><i class="fa-solid fa-gauge"></i> Dashboard</a>
+    <div class="group">Training</div>
+    <a href="find-trainer.html" data-p="find-trainer"><i class="fa-solid fa-magnifying-glass"></i> Find trainer</a>
+    <a href="my-trainer.html" data-p="my-trainer"><i class="fa-solid fa-person-running"></i> My trainer</a>
+    <a href="workouts.html" data-p="workouts"><i class="fa-solid fa-list-check"></i> My workouts</a>
+    <div class="group">Account</div>
+    <a href="membership.html" data-p="membership"><i class="fa-solid fa-id-card"></i> My membership</a>
+    <a href="payments.html" data-p="payments"><i class="fa-solid fa-money-bill-wave"></i> Payments</a>
+    <a href="attendance.html" data-p="attendance" class="active"><i class="fa-solid fa-qrcode"></i> Attendance</a>
+    <a href="../login.html"><i class="fa-solid fa-right-from-bracket"></i> Log out</a>
+  </nav>
+</aside>
+<main class="main">
+<header class="topbar">
+  <div style="display:flex;align-items:center;gap:12px">
+    <button class="btn menu-btn" data-menu aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
+    <div><h1>Attendance</h1><div class="sub">Your QR code and check-in history</div></div>
+  </div>
+  <div class="user"><div style="text-align:right"><strong id="uName">Member</strong><div class="sub" id="uId"></div></div><div class="avatar" id="uAvatar">M</div></div>
+</header>
+<div class="grid-2" style="margin-bottom:16px">
+  <section class="card" style="text-align:center">
+    <div class="card-head"><h2>My QR code</h2></div>
+    <div id="qrWrap" style="display:inline-block;background:#fff;padding:14px;border-radius:12px"><div id="qr"></div></div>
+    <p style="font-family:var(--head);font-size:28px;margin-top:12px" id="qrId"></p>
+    <p style="color:var(--muted)">Show this code at the door. If the scanner cannot read it, give the reception desk your member ID.</p>
+  </section>
+  <div id="stats" style="display:grid;gap:16px;align-content:start"></div>
+</div>
+<section class="card">
+  <div class="card-head"><h2>Check-in history</h2></div>
+  <div class="toolbar">
+    <select class="input" id="monthFilter" style="max-width:220px" aria-label="Filter by month"></select>
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Date</th><th>Day</th><th>Time</th></tr></thead>
+    <tbody id="logBody"></tbody>
+  </table></div>
+</section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="../assets/js/data.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+FT.fillUser();
+const monthName = ym => new Date(ym + '-01T00:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+let mine = [], qrDrawn = false;
+
+function drawQr(me) {
+  if (qrDrawn) return;
+  qrDrawn = true;
+  $('qrId').textContent = me.id;
+  if (typeof QRCode === 'undefined') { $('qrWrap').style.display = 'none'; return; }
+  new QRCode($('qr'), { text: me.id, width: 180, height: 180, correctLevel: QRCode.CorrectLevel.M });
+}
+
+function render() {
+  const me = FT.currentMember();
+  if (!me) { $('logBody').innerHTML = '<tr><td colspan="3" style="text-align:center;color:var(--muted)">We could not find your member account. Ask the reception desk for help.</td></tr>'; $('qrWrap').style.display = 'none'; return; }
+  drawQr(me);
+
+  mine = FT.getAttendance().filter(a => a.memberId === me.id).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+  const month = FT.today().slice(0, 7);
+
+  $('stats').innerHTML =
+    '<div class="stat hero"><div class="label">Check-ins this month</div><div class="value">' + mine.filter(a => a.date.startsWith(month)).length + '</div></div>' +
+    '<div class="stat"><div class="label">Total check-ins</div><div class="value">' + mine.length + '</div></div>' +
+    '<div class="stat"><div class="label">Last visit</div><div class="value" style="font-size:26px">' + (mine.length ? FT.date(mine[0].date) : '-') + '</div></div>';
+
+  const months = [...new Set(mine.map(a => a.date.slice(0, 7)))];
+  const current = $('monthFilter').value;
+  $('monthFilter').innerHTML = '<option value="">All months</option>' + months.map(m => '<option value="' + m + '">' + monthName(m) + '</option>').join('');
+  $('monthFilter').value = months.includes(current) ? current : '';
+  showLog();
+}
+
+function showLog() {
+  const m = $('monthFilter').value, list = m ? mine.filter(a => a.date.startsWith(m)) : mine;
+  $('logBody').innerHTML = list.length
+    ? list.map(a => '<tr><td>' + FT.date(a.date) + '</td><td>' + new Date(a.date + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'long' }) + '</td><td>' + FT.esc(a.time) + '</td></tr>').join('')
+    : '<tr><td colspan="3" style="text-align:center;color:var(--muted)">No check-ins yet. Show your QR code at the door to record your first visit.</td></tr>';
+}
+
+$('monthFilter').addEventListener('change', showLog);
+window.addEventListener('storage', render);
+render();
+</script>
+</main>
+</div>
+<div class="toast" id="toast"></div>
+<script src="../assets/js/app.js"></script>
+</body></html>

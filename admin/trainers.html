@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trainers | FitTrack</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><i class="fa-solid fa-dumbbell"></i> FitTrack</div>
+  <nav class="nav">
+    <a href="dashboard.html" data-p="dashboard"><i class="fa-solid fa-gauge"></i> Dashboard</a>
+    <a href="receptionists.html" data-p="receptionists"><i class="fa-solid fa-headset"></i> Receptionists</a>
+    <a href="members.html" data-p="members"><i class="fa-solid fa-users"></i> Members</a>
+    <a href="memberships.html" data-p="memberships"><i class="fa-solid fa-id-card"></i> Memberships</a>
+    <a href="attendance.html" data-p="attendance"><i class="fa-solid fa-qrcode"></i> Attendance</a>
+    <a href="payments.html" data-p="payments"><i class="fa-solid fa-money-bill-wave"></i> Payments</a>
+    <div class="group">Training</div>
+    <a href="trainers.html" data-p="trainers" class="active"><i class="fa-solid fa-person-running"></i> Trainers</a>
+    <a href="workouts.html" data-p="workouts"><i class="fa-solid fa-list-check"></i> Workouts</a>
+    <div class="group">System</div>
+    <a href="reports.html" data-p="reports"><i class="fa-solid fa-chart-column"></i> Reports</a>
+    <a href="settings.html" data-p="settings"><i class="fa-solid fa-gear"></i> Settings</a>
+    <a href="../login.html"><i class="fa-solid fa-right-from-bracket"></i> Log out</a>
+  </nav>
+</aside>
+<main class="main">
+<header class="topbar">
+  <div style="display:flex;align-items:center;gap:12px">
+    <button class="btn menu-btn" data-menu aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
+    <div><h1>Trainers</h1><div class="sub">Add, edit and delete trainers, and assign members to them</div></div>
+  </div>
+  <div class="user"><div style="text-align:right"><strong id="uName">Administrator</strong><div class="sub" id="uId"></div></div><div class="avatar" id="uAvatar">A</div></div>
+</header>
+<section class="card">
+  <div class="toolbar">
+    <input class="input" id="tableSearch" placeholder="Search by name, phone or specialty" aria-label="Search trainers">
+    <select class="input" id="statusFilter" style="max-width:180px" aria-label="Filter by account status">
+      <option value="">All accounts</option><option value="active">Active</option><option value="disabled">Disabled</option>
+    </select>
+    <button class="btn btn-primary" id="newTrainer" style="margin-left:auto"><i class="fa-solid fa-user-plus"></i> Register trainer</button>
+  </div>
+  <div class="table-wrap"><table id="dataTable">
+    <thead><tr><th>Name</th><th>Phone</th><th>Specialty</th><th>Members</th><th>Account</th><th>Actions</th></tr></thead>
+    <tbody id="tBody"><tr><td colspan="6" style="text-align:center;color:var(--muted)">Loading trainers...</td></tr></tbody>
+  </table></div>
+</section>
+
+<div class="modal" id="trainerModal" role="dialog" aria-modal="true" aria-labelledby="tTitle">
+  <div class="modal-box">
+    <div class="card-head"><h2 id="tTitle">Register trainer</h2><button class="btn btn-sm" data-close aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+    <form id="trainerForm" novalidate>
+      <div class="field"><label for="tName">Full name</label><input class="input" id="tName" required><div class="error">Enter the trainer's name.</div></div>
+      <div class="form-row">
+        <div class="field"><label for="tPhone">Phone</label><input class="input" id="tPhone" type="tel" required><div class="error">Enter a phone number.</div></div>
+        <div class="field"><label for="tSpec">Specialty</label><select class="input" id="tSpec" required></select><div class="error">Choose a specialty.</div></div>
+      </div>
+      <div class="form-row">
+        <div class="field"><label for="tYears">Experience (years)</label><input class="input" id="tYears" type="number" min="0" max="60" required><div class="error">Enter the years of experience.</div></div>
+        <div class="field"><label for="tSchedule">Working days</label><input class="input" id="tSchedule" placeholder="e.g. Monday - Friday" required><div class="error">Enter the working days.</div></div>
+      </div>
+      <div class="field"><label for="tEmail">Email (used to sign in)</label><input class="input" id="tEmail" type="email" required><div class="error">Enter an email address.</div></div>
+      <div class="field"><label for="tBio">Short description (members see this when choosing a trainer)</label><textarea class="input" id="tBio" rows="3" placeholder="How do you help members reach their goals?"></textarea></div>
+      <p id="tNote" style="color:var(--muted);font-size:14px;margin-bottom:14px">A temporary password is created when you save and shown once.</p>
+      <div style="display:flex;gap:10px;justify-content:flex-end">
+        <button type="button" class="btn" data-close>Cancel</button><button class="btn btn-primary" id="saveBtn" type="submit">Save trainer</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal" id="assignModal" role="dialog" aria-modal="true" aria-labelledby="aTitle">
+  <div class="modal-box">
+    <div class="card-head"><h2 id="aTitle">Assign members</h2><button class="btn btn-sm" data-close aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+    <p style="color:var(--muted);margin-bottom:12px">Choose the members who train with <strong id="aName"></strong>. A member has one trainer at a time, so choosing a member here moves them from their current trainer.</p>
+    <div id="aList" style="display:grid;gap:8px;margin-bottom:16px;max-height:320px;overflow:auto"></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button class="btn" data-close>Cancel</button><button class="btn btn-primary" id="aSave">Save assignments</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="credModal" role="dialog" aria-modal="true" aria-labelledby="cTitle">
+  <div class="modal-box">
+    <div class="card-head"><h2 id="cTitle">Trainer registered</h2></div>
+    <p style="color:var(--muted);margin-bottom:12px">Keep these sign-in details. The password is shown <strong>only now</strong> and cannot be viewed again.</p>
+    <div style="background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:16px">
+      <div style="display:flex;justify-content:space-between;gap:12px;padding:6px 0"><span style="color:var(--muted)">Name</span><strong id="cName"></strong></div>
+      <div style="display:flex;justify-content:space-between;gap:12px;padding:6px 0"><span style="color:var(--muted)">Email</span><strong id="cEmail"></strong></div>
+      <div style="display:flex;justify-content:space-between;gap:12px;padding:6px 0"><span style="color:var(--muted)">Temporary password</span><strong id="cTemp" style="font-family:monospace;font-size:20px"></strong></div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button class="btn" id="cCopy"><i class="fa-solid fa-copy"></i> Copy</button>
+      <button class="btn btn-primary" data-close>Done</button>
+    </div>
+  </div>
+</div>
+
+</main>
+</div>
+<div class="toast" id="toast"></div>
+<script src="../assets/js/app.js"></script>
+<script src="../assets/js/api.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = API.esc;
+const SPECIALTIES = ['Strength Training', 'Cardio', 'Boxing', 'Weight Loss', 'Flexibility'];
+let trainers = [], members = [], editing = null, assigning = null;
+
+const tById = id => trainers.find(t => t.id === Number(id));
+
+function render() {
+  $('tBody').innerHTML = trainers.map(t => {
+    const id = t.id, n = esc(t.name);
+    return `<tr data-status="${t.active ? 'active' : 'disabled'}">
+     <td>${n}<br><small style="color:var(--muted)">${esc(t.email)}</small></td>
+     <td>${esc(t.phone)}</td><td>${esc(t.spec)}</td><td>${t.members}</td>
+     <td>${t.active ? '<span class="badge ok">Active</span>' : '<span class="badge bad">Disabled</span>'}</td>
+     <td><button class="btn btn-sm" data-act="assign" data-id="${id}" aria-label="Assign members to ${n}"><i class="fa-solid fa-user-group"></i></button>
+     <button class="btn btn-sm" data-act="edit" data-id="${id}" aria-label="Edit ${n}"><i class="fa-solid fa-pen"></i></button>
+     <button class="btn btn-sm" data-act="toggle" data-id="${id}" aria-label="${t.active ? 'Disable' : 'Enable'} account"><i class="fa-solid ${t.active ? 'fa-ban' : 'fa-circle-check'}"></i></button>
+     <button class="btn btn-sm" data-act="del" data-id="${id}" aria-label="Delete ${n}"><i class="fa-solid fa-trash"></i></button></td></tr>`;
+  }).join('') + '<tr id="emptyRow" style="display:none"><td colspan="6" style="text-align:center;color:var(--muted)">No trainers match your search. Try a different name or clear the filter.</td></tr>';
+  $('tableSearch').dispatchEvent(new Event('input')); // re-apply search and filter
+}
+
+async function load() {
+  try {
+    [trainers, members] = await Promise.all([API.get('/trainers'), API.get('/members')]);
+    render();
+  } catch (err) {
+    $('tBody').innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--bad)">${esc(err.message)}</td></tr>`;
+  }
+}
+
+function fillSpecs(current) {
+  const list = current && !SPECIALTIES.includes(current) ? [...SPECIALTIES, current] : SPECIALTIES;
+  $('tSpec').innerHTML = '<option value="">Select specialty</option>' + list.map(s => `<option>${esc(s)}</option>`).join('');
+}
+
+function edit(id) {
+  const t = tById(id);
+  editing = t.id;
+  $('tTitle').textContent = 'Edit trainer';
+  fillSpecs(t.spec);
+  $('tName').value = t.name; $('tPhone').value = t.phone; $('tSpec').value = t.spec;
+  $('tYears').value = t.years; $('tSchedule').value = t.schedule; $('tEmail').value = t.email; $('tBio').value = t.bio || '';
+  $('tNote').style.display = 'none';
+  $('trainerModal').classList.add('open');
+}
+
+async function toggle(id) {
+  const t = await API.post('/trainers/' + id + '/toggle');
+  await load();
+  toast(t.active ? 'Account enabled' : 'Account disabled. Existing members stay assigned, and new members cannot choose this trainer.');
+}
+
+async function del(id) {
+  const t = tById(id), n = t.members;
+  const msg = 'Delete ' + t.name + '?' + (n ? ' Their ' + n + ' member' + (n === 1 ? '' : 's') + ' will have no trainer.' : '') + ' This cannot be undone.';
+  if (!confirm(msg)) return;
+  await API.del('/trainers/' + id);
+  await load();
+  toast('Trainer deleted');
+}
+
+function openAssign(id) {
+  const t = tById(id);
+  assigning = t.id;
+  $('aName').textContent = t.name;
+  $('aList').innerHTML = members.map(m => {
+    const other = m.trainer_id && m.trainer_id !== t.id ? tById(m.trainer_id) : null;
+    return `<label style="display:flex;gap:10px;align-items:center"><input type="checkbox" value="${esc(m.id)}" ${m.trainer_id === t.id ? 'checked' : ''}> ${esc(m.name)} <small style="color:var(--muted)">${esc(m.id)}${other ? ' · currently with ' + esc(other.name) : ''}</small></label>`;
+  }).join('') || '<p style="color:var(--muted)">No members yet. Register a member first.</p>';
+  $('assignModal').classList.add('open');
+}
+
+$('tBody').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-act]');
+  if (!b) return;
+  const id = Number(b.dataset.id);
+  try {
+    if (b.dataset.act === 'edit') edit(id);
+    else if (b.dataset.act === 'assign') openAssign(id);
+    else if (b.dataset.act === 'toggle') await toggle(id);
+    else if (b.dataset.act === 'del') await del(id);
+  } catch (err) { toast(err.message, true); }
+});
+
+$('newTrainer').onclick = () => {
+  editing = null;
+  $('tTitle').textContent = 'Register trainer';
+  $('trainerForm').reset();
+  fillSpecs();
+  $('tNote').style.display = '';
+  $('trainerModal').classList.add('open');
+};
+
+$('trainerForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!validateForm(e.target)) return toast('Fill in the highlighted fields.', true);
+  const body = {
+    name: $('tName').value.trim(), phone: $('tPhone').value.trim(), spec: $('tSpec').value,
+    years: Number($('tYears').value), schedule: $('tSchedule').value.trim(),
+    email: $('tEmail').value.trim(), bio: $('tBio').value.trim()
+  };
+  const btn = $('saveBtn');
+  btn.disabled = true;
+  try {
+    if (editing) {
+      await API.put('/trainers/' + editing, body);
+      $('trainerModal').classList.remove('open');
+      await load(); toast('Trainer saved');
+    } else {
+      const r = await API.post('/trainers', body);
+      $('trainerModal').classList.remove('open');
+      $('cName').textContent = r.name; $('cEmail').textContent = r.email; $('cTemp').textContent = r.temp_password;
+      $('credModal').classList.add('open');
+      await load();
+    }
+  } catch (err) {
+    toast(err.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$('aSave').onclick = async () => {
+  const ids = [...document.querySelectorAll('#aList input:checked')].map(c => c.value);
+  try {
+    await API.post('/trainers/' + assigning + '/assign', { member_ids: ids });
+    $('assignModal').classList.remove('open');
+    await load(); toast('Assignments saved');
+  } catch (err) { toast(err.message, true); }
+};
+
+$('cCopy').onclick = async () => {
+  const text = 'Email: ' + $('cEmail').textContent + '\nTemporary password: ' + $('cTemp').textContent;
+  try { await navigator.clipboard.writeText(text); toast('Copied'); }
+  catch (e) { toast('Could not copy. Write the password down instead.', true); }
+};
+
+if (API.guard(['admin'])) { API.fillUser(); fillSpecs(); load(); }
+</script>
+</body></html>

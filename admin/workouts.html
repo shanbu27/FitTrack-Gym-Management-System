@@ -1,0 +1,437 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workouts | FitTrack</title>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+
+<body>
+<div class="app">
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><i class="fa-solid fa-dumbbell"></i> FitTrack</div>
+
+  <nav class="nav">
+    <a href="dashboard.html" data-p="dashboard"><i class="fa-solid fa-gauge"></i> Dashboard</a>
+    <a href="receptionists.html" data-p="receptionists"><i class="fa-solid fa-headset"></i> Receptionists</a>
+    <a href="members.html" data-p="members"><i class="fa-solid fa-users"></i> Members</a>
+    <a href="memberships.html" data-p="memberships"><i class="fa-solid fa-id-card"></i> Memberships</a>
+    <a href="attendance.html" data-p="attendance"><i class="fa-solid fa-qrcode"></i> Attendance</a>
+    <a href="payments.html" data-p="payments"><i class="fa-solid fa-money-bill-wave"></i> Payments</a>
+
+    <div class="group">Training</div>
+    <a href="trainers.html" data-p="trainers"><i class="fa-solid fa-person-running"></i> Trainers</a>
+    <a href="workouts.html" data-p="workouts" class="active"><i class="fa-solid fa-list-check"></i> Workouts</a>
+
+    <div class="group">System</div>
+    <a href="reports.html" data-p="reports"><i class="fa-solid fa-chart-column"></i> Reports</a>
+    <a href="settings.html" data-p="settings"><i class="fa-solid fa-gear"></i> Settings</a>
+    <a href="../login.html"><i class="fa-solid fa-right-from-bracket"></i> Log out</a>
+  </nav>
+</aside>
+
+<!-- MAIN CONTENT -->
+<main class="main">
+
+<header class="topbar">
+  <div style="display:flex;align-items:center;gap:12px">
+    <button class="btn menu-btn" data-menu aria-label="Menu">
+      <i class="fa-solid fa-bars"></i>
+    </button>
+    <div>
+      <h1>Workouts</h1>
+      <div class="sub">Create workout plans, assign trainers and manage members</div>
+    </div>
+  </div>
+
+  <div class="user">
+    <div style="text-align:right">
+      <strong>Administrator</strong>
+      <div class="sub">admin@fittrack.local</div>
+    </div>
+    <div class="avatar">A</div>
+  </div>
+</header>
+
+<!-- WORKOUT TABLE -->
+<section class="card">
+
+  <div class="toolbar">
+    <input class="input" id="tableSearch"
+      placeholder="Search workout name or trainer"
+      aria-label="Search workouts">
+
+    <select class="input" id="categoryFilter"
+      style="max-width:190px">
+      <option value="">All categories</option>
+      <option value="Strength">Strength</option>
+      <option value="Cardio">Cardio</option>
+      <option value="Weight Loss">Weight Loss</option>
+      <option value="Boxing">Boxing</option>
+      <option value="Flexibility">Flexibility</option>
+    </select>
+
+    <button class="btn btn-primary" id="newWorkout"
+      style="margin-left:auto">
+      <i class="fa-solid fa-plus"></i> Create workout
+    </button>
+  </div>
+
+  <div class="table-wrap">
+    <table id="dataTable">
+      <thead>
+        <tr>
+          <th>Workout</th>
+          <th>Category</th>
+          <th>Trainer</th>
+          <th>Duration</th>
+          <th>Level</th>
+          <th>Members</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="wBody"></tbody>
+    </table>
+  </div>
+
+</section>
+
+<!-- CREATE / EDIT MODAL -->
+<div class="modal" id="workoutModal"
+  role="dialog" aria-modal="true"
+  aria-labelledby="wTitle">
+
+  <div class="modal-box">
+
+    <div class="card-head">
+      <h2 id="wTitle">Create workout</h2>
+      <button class="btn btn-sm" data-close aria-label="Close">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <form id="workoutForm" novalidate>
+
+      <div class="field">
+        <label for="wName">Workout name</label>
+        <input class="input" id="wName" placeholder="e.g. Beginner Strength Program" required>
+        <div class="error">Enter workout name.</div>
+      </div>
+
+      <div class="form-row">
+
+        <div class="field">
+          <label for="wCategory">Category</label>
+          <select class="input" id="wCategory" required>
+            <option value="">Select category</option>
+            <option>Strength</option>
+            <option>Cardio</option>
+            <option>Weight Loss</option>
+            <option>Boxing</option>
+            <option>Flexibility</option>
+          </select>
+          <div class="error">Select a category.</div>
+        </div>
+
+        <div class="field">
+          <label for="wLevel">Difficulty level</label>
+          <select class="input" id="wLevel" required>
+            <option value="">Select level</option>
+            <option>Beginner</option>
+            <option>Intermediate</option>
+            <option>Advanced</option>
+          </select>
+          <div class="error">Select difficulty level.</div>
+        </div>
+
+      </div>
+
+      <div class="form-row">
+
+        <div class="field">
+          <label for="wTrainer">Assigned trainer</label>
+          <select class="input" id="wTrainer" required></select>
+          <div class="error">Select a trainer.</div>
+        </div>
+
+        <div class="field">
+          <label for="wDuration">Duration (weeks)</label>
+          <input class="input" id="wDuration" type="number" min="1" max="52" placeholder="e.g. 4" required>
+          <div class="error">Enter a valid duration.</div>
+        </div>
+
+      </div>
+
+      <div class="field">
+        <label for="wMembers">Assign members</label>
+        <select class="input" id="wMembers" multiple size="4"
+          style="height:auto;padding:10px">
+        </select>
+        <small style="color:var(--muted)">
+          Hold Ctrl to select multiple members.
+        </small>
+      </div>
+
+      <div class="field">
+        <label for="wDescription">Description</label>
+        <textarea class="input" id="wDescription"
+          rows="3" placeholder="Describe the workout plan..." required></textarea>
+        <div class="error">Enter workout description.</div>
+      </div>
+
+      <div style="display:flex;gap:10px;justify-content:flex-end">
+        <button type="button" class="btn" data-close>Cancel</button>
+        <button class="btn btn-primary" type="submit">Save workout</button>
+      </div>
+
+    </form>
+  </div>
+</div>
+
+<!-- JAVASCRIPT -->
+<script>
+
+// DEMO DATA: Replaced by PHP/MySQL in backend phase.
+
+const trainers = [
+  'Biruk Tadesse',
+  'Liya Assefa',
+  'Samuel Worku'
+];
+
+const members = [
+  'Hana Tesfaye',
+  'Abel Mekonnen',
+  'Selam Bekele',
+  'Dawit Alemu',
+  'Yonas Girma',
+  'Meron Haile'
+];
+
+let workouts = [
+  {
+    id: 1,
+    name: 'Beginner Strength Program',
+    category: 'Strength',
+    trainer: 'Biruk Tadesse',
+    duration: 4,
+    level: 'Beginner',
+    members: ['Hana Tesfaye', 'Abel Mekonnen'],
+    description: 'Basic strength training exercises for beginners.'
+  },
+  {
+    id: 2,
+    name: 'Cardio Fitness Program',
+    category: 'Cardio',
+    trainer: 'Liya Assefa',
+    duration: 6,
+    level: 'Intermediate',
+    members: ['Selam Bekele', 'Meron Haile'],
+    description: 'Cardio exercises to improve endurance and fitness.'
+  },
+  {
+    id: 3,
+    name: 'Boxing Training Program',
+    category: 'Boxing',
+    trainer: 'Samuel Worku',
+    duration: 8,
+    level: 'Advanced',
+    members: [],
+    description: 'Boxing training and fitness development.'
+  }
+];
+
+const $ = id => document.getElementById(id);
+
+let editing = null;
+
+// POPULATE TRAINER OPTIONS
+function populateTrainers() {
+  $('wTrainer').innerHTML =
+    '<option value="">Select trainer</option>' +
+    trainers.map(t => `<option value="${t}">${t}</option>`).join('');
+}
+
+// POPULATE MEMBER OPTIONS
+function populateMembers() {
+  $('wMembers').innerHTML =
+    members.map(m => `<option value="${m}">${m}</option>`).join('');
+}
+
+// RENDER TABLE
+function render() {
+
+  const search = $('tableSearch').value.toLowerCase();
+  const category = $('categoryFilter').value;
+
+  const filtered = workouts.filter(w =>
+    (w.name.toLowerCase().includes(search) ||
+     w.trainer.toLowerCase().includes(search)) &&
+    (!category || w.category === category)
+  );
+
+  $('wBody').innerHTML = filtered.length
+    ? filtered.map(w => `
+      <tr>
+        <td>
+          <strong>${w.name}</strong>
+          <br>
+          <small style="color:var(--muted)">
+            ${w.description}
+          </small>
+        </td>
+
+        <td>${w.category}</td>
+        <td>${w.trainer}</td>
+        <td>${w.duration} weeks</td>
+
+        <td>
+          <span class="badge ${w.level === 'Beginner' ? 'ok' : ''}">
+            ${w.level}
+          </span>
+        </td>
+
+        <td>${w.members.length}</td>
+
+        <td>
+          <button class="btn btn-sm"
+            onclick="editWorkout(${w.id})"
+            aria-label="Edit workout">
+            <i class="fa-solid fa-pen"></i>
+          </button>
+
+          <button class="btn btn-sm"
+            onclick="deleteWorkout(${w.id})"
+            aria-label="Delete workout">
+            <i class="fa-solid fa-trash"></i>
+          </button>
+        </td>
+      </tr>
+    `).join('')
+    : `<tr>
+        <td colspan="7" style="text-align:center;color:var(--muted)">
+          No workouts found.
+        </td>
+      </tr>`;
+}
+
+// OPEN CREATE MODAL
+$('newWorkout').onclick = () => {
+
+  editing = null;
+
+  $('wTitle').textContent = 'Create workout';
+  $('workoutForm').reset();
+
+  populateMembers();
+
+  $('workoutModal').classList.add('open');
+};
+
+// EDIT WORKOUT
+function editWorkout(id) {
+
+  const w = workouts.find(x => x.id === id);
+  editing = id;
+
+  $('wTitle').textContent = 'Edit workout';
+
+  $('wName').value = w.name;
+  $('wCategory').value = w.category;
+  $('wTrainer').value = w.trainer;
+  $('wDuration').value = w.duration;
+  $('wLevel').value = w.level;
+  $('wDescription').value = w.description;
+
+  populateMembers();
+
+  [...$('wMembers').options].forEach(o => {
+    o.selected = w.members.includes(o.value);
+  });
+
+  $('workoutModal').classList.add('open');
+}
+
+// SAVE WORKOUT
+$('workoutForm').onsubmit = e => {
+
+  e.preventDefault();
+
+  if (!validateForm(e.target)) {
+    return toast('Fill in the highlighted fields.', true);
+  }
+
+  const data = {
+    name: $('wName').value.trim(),
+    category: $('wCategory').value,
+    trainer: $('wTrainer').value,
+    duration: Number($('wDuration').value),
+    level: $('wLevel').value,
+    members: [...$('wMembers').selectedOptions].map(o => o.value),
+    description: $('wDescription').value.trim()
+  };
+
+  if (editing) {
+
+    Object.assign(
+      workouts.find(w => w.id === editing),
+      data
+    );
+
+  } else {
+
+    workouts.push({
+      id: Date.now(),
+      ...data
+    });
+
+  }
+
+  $('workoutModal').classList.remove('open');
+
+  render();
+
+  toast('Workout saved successfully');
+};
+
+// DELETE WORKOUT
+function deleteWorkout(id) {
+
+  if (!confirm('Are you sure you want to delete this workout?')) {
+    return;
+  }
+
+  workouts = workouts.filter(w => w.id !== id);
+
+  render();
+
+  toast('Workout deleted');
+}
+
+// SEARCH AND FILTER
+$('tableSearch').addEventListener('input', render);
+$('categoryFilter').addEventListener('change', render);
+
+// INITIALIZE
+populateTrainers();
+populateMembers();
+render();
+
+</script>
+
+</main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="../assets/js/app.js"></script>
+
+</body>
+</html>

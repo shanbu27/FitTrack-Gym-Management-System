@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payments | FitTrack</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><i class="fa-solid fa-dumbbell"></i> FitTrack</div>
+  <nav class="nav">
+    <a href="dashboard.html" data-p="dashboard"><i class="fa-solid fa-gauge"></i> Dashboard</a>
+    <a href="receptionists.html" data-p="receptionists"><i class="fa-solid fa-headset"></i> Receptionists</a>
+    <a href="members.html" data-p="members"><i class="fa-solid fa-users"></i> Members</a>
+    <a href="memberships.html" data-p="memberships"><i class="fa-solid fa-id-card"></i> Memberships</a>
+    <a href="attendance.html" data-p="attendance"><i class="fa-solid fa-qrcode"></i> Attendance</a>
+    <a href="payments.html" data-p="payments" class="active"><i class="fa-solid fa-money-bill-wave"></i> Payments</a>
+    <div class="group">Training</div>
+    <a href="trainers.html" data-p="trainers"><i class="fa-solid fa-person-running"></i> Trainers</a>
+    <a href="workouts.html" data-p="workouts"><i class="fa-solid fa-list-check"></i> Workouts</a>
+    <div class="group">System</div>
+    <a href="reports.html" data-p="reports"><i class="fa-solid fa-chart-column"></i> Reports</a>
+    <a href="settings.html" data-p="settings"><i class="fa-solid fa-gear"></i> Settings</a>
+    <a href="../login.html"><i class="fa-solid fa-right-from-bracket"></i> Log out</a>
+  </nav>
+</aside>
+<main class="main">
+<header class="topbar">
+  <div style="display:flex;align-items:center;gap:12px">
+    <button class="btn menu-btn" data-menu aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
+    <div><h1>Payments</h1><div class="sub">Record payments, print receipts and review history</div></div>
+  </div>
+  <div class="user"><div style="text-align:right"><strong>Administrator</strong><div class="sub">admin@fittrack.local</div></div><div class="avatar">A</div></div>
+</header>
+<style>
+.receipt{background:#fff;color:#111;border-radius:8px;padding:24px;font-family:var(--font)}
+.receipt h3{font-size:26px;color:#111}
+.receipt .r{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed #ccc}
+.receipt .total{font-family:var(--head);font-size:28px;font-weight:700;margin-top:12px;display:flex;justify-content:space-between}
+@media print{
+  body *{visibility:hidden}
+  #receiptArea,#receiptArea *{visibility:visible}
+  #receiptArea{position:absolute;left:0;top:0;width:100%}
+}
+</style>
+<div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))">
+  <div class="stat hero"><div class="label">Today's revenue</div><div class="value"><span id="sToday">0</span> <small>ETB</small></div></div>
+  <div class="stat"><div class="label">This month</div><div class="value"><span id="sMonth">0</span> <small>ETB</small></div></div>
+  <div class="stat"><div class="label">Transactions this month</div><div class="value" id="sCount">0</div></div>
+</div>
+
+<section class="card">
+  <div class="card-head"><h2>Payment history</h2><button class="btn btn-primary" data-open="payModal"><i class="fa-solid fa-plus"></i> Record payment</button></div>
+  <div class="toolbar">
+    <input class="input" id="tableSearch" placeholder="Search by member, receipt no. or package" aria-label="Search payments">
+    <select class="input" id="statusFilter" style="max-width:200px" aria-label="Filter by payment method">
+      <option value="">All methods</option><option value="cash">Cash</option><option value="telebirr">Telebirr</option><option value="cbe">CBE Birr</option><option value="bank">Bank transfer</option>
+    </select>
+  </div>
+  <div class="table-wrap"><table id="dataTable">
+    <thead><tr><th>Receipt</th><th>Date</th><th>Member</th><th>Package</th><th>Method</th><th>Amount</th><th>Receipt</th></tr></thead>
+    <tbody id="payBody"></tbody>
+  </table></div>
+</section>
+
+<div class="modal" id="payModal" role="dialog" aria-modal="true" aria-labelledby="payTitle">
+  <div class="modal-box">
+    <div class="card-head"><h2 id="payTitle">Record payment</h2><button class="btn btn-sm" data-close aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+    <form id="payForm" novalidate>
+      <div class="field"><label for="pMember">Member</label><select class="input" id="pMember"></select></div>
+      <div class="form-row">
+        <div class="field"><label for="pPkg">Package</label><select class="input" id="pPkg"></select></div>
+        <div class="field"><label for="pAmt">Amount (ETB)</label><input class="input" id="pAmt" type="number" min="1" required><div class="error">Enter the amount paid.</div></div>
+      </div>
+      <div class="field"><label for="pMethod">Payment method</label>
+        <select class="input" id="pMethod"><option value="cash">Cash</option><option value="telebirr">Telebirr</option><option value="cbe">CBE Birr</option><option value="bank">Bank transfer</option></select></div>
+      <div style="display:flex;gap:10px;justify-content:flex-end">
+        <button type="button" class="btn" data-close>Cancel</button><button class="btn btn-primary" type="submit">Save and show receipt</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal" id="receiptModal" role="dialog" aria-modal="true" aria-label="Receipt">
+  <div class="modal-box">
+    <div id="receiptArea"></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px">
+      <button class="btn" data-close>Close</button><button class="btn btn-primary" onclick="window.print()"><i class="fa-solid fa-print"></i> Print receipt</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// DEMO DATA: replaced by PHP/MySQL in the backend phase.
+const pk={ 'Monthly':1500,'3 Months':4000,'Yearly':14000 };
+const mName={cash:'Cash',telebirr:'Telebirr',cbe:'CBE Birr',bank:'Bank transfer'};
+const people=['Hana Tesfaye (FT-0412)','Abel Mekonnen (FT-0411)','Selam Bekele (FT-0410)','Dawit Alemu (FT-0409)','Yonas Girma (FT-0398)','Meron Haile (FT-0387)'];
+const $=id=>document.getElementById(id), today=new Date().toISOString().slice(0,10);
+let pays=[
+ {no:'R-0006',date:today,member:'Hana Tesfaye (FT-0412)',pkg:'Monthly',method:'telebirr',amt:1500},
+ {no:'R-0005',date:today,member:'Abel Mekonnen (FT-0411)',pkg:'3 Months',method:'cash',amt:4000},
+ {no:'R-0004',date:today.slice(0,8)+'01',member:'Selam Bekele (FT-0410)',pkg:'Monthly',method:'cbe',amt:1500},
+ {no:'R-0003',date:'2026-10-24',member:'Dawit Alemu (FT-0409)',pkg:'Yearly',method:'bank',amt:14000}];
+const n=v=>Number(v).toLocaleString();
+
+function render(){
+  $('payBody').innerHTML=pays.map(p=>`<tr data-status="${p.method}"><td>${p.no}</td><td>${p.date}</td><td>${p.member}</td><td>${p.pkg}</td><td>${mName[p.method]}</td><td>${n(p.amt)} ETB</td>
+   <td><button class="btn btn-sm" onclick="receipt('${p.no}')"><i class="fa-solid fa-receipt"></i> View</button></td></tr>`).join('')
+   +'<tr id="emptyRow" style="display:none"><td colspan="7" style="text-align:center;color:var(--muted)">No payments match your search. Try a different name or clear the filter.</td></tr>';
+  const m=today.slice(0,7), mo=pays.filter(p=>p.date.startsWith(m));
+  $('sToday').textContent=n(pays.filter(p=>p.date===today).reduce((s,p)=>s+p.amt,0));
+  $('sMonth').textContent=n(mo.reduce((s,p)=>s+p.amt,0)); $('sCount').textContent=mo.length;
+}
+function receipt(no){
+  const p=pays.find(x=>x.no===no);
+  $('receiptArea').innerHTML=`<div class="receipt"><h3>FitTrack Gym</h3><p style="color:#555;margin-bottom:12px">Payment receipt ${p.no}</p>
+   <div class="r"><span>Date</span><span>${p.date}</span></div><div class="r"><span>Member</span><span>${p.member}</span></div>
+   <div class="r"><span>Package</span><span>${p.pkg}</span></div><div class="r"><span>Method</span><span>${mName[p.method]}</span></div>
+   <div class="total"><span>Total paid</span><span>${n(p.amt)} ETB</span></div></div>`;
+  $('receiptModal').classList.add('open');
+}
+$('pMember').innerHTML=people.map(p=>`<option>${p}</option>`).join('');
+$('pPkg').innerHTML=Object.keys(pk).map(k=>`<option>${k}</option>`).join('');
+const fill=()=>{$('pAmt').value=pk[$('pPkg').value];}; fill(); $('pPkg').onchange=fill;
+$('payForm').onsubmit=e=>{e.preventDefault();
+  if(!validateForm(e.target)) return toast('Enter the amount paid.',true);
+  const no='R-'+String(pays.length+3).padStart(4,'0');
+  pays.unshift({no,date:today,member:$('pMember').value,pkg:$('pPkg').value,method:$('pMethod').value,amt:+$('pAmt').value});
+  $('payModal').classList.remove('open'); render(); toast('Payment recorded'); receipt(no);};
+render();
+</script>
+</main>
+</div>
+<div class="toast" id="toast"></div>
+<script src="../assets/js/app.js"></script>
+</body></html>

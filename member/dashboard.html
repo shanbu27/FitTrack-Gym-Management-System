@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard | FitTrack</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="../assets/css/style.css">
+
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><i class="fa-solid fa-dumbbell"></i> FitTrack</div>
+  <nav class="nav">
+    <a href="dashboard.html" data-p="dashboard" class="active"><i class="fa-solid fa-gauge"></i> Dashboard</a>
+    <div class="group">Training</div>
+    <a href="find-trainer.html" data-p="find-trainer"><i class="fa-solid fa-magnifying-glass"></i> Find trainer</a>
+    <a href="my-trainer.html" data-p="my-trainer"><i class="fa-solid fa-person-running"></i> My trainer</a>
+    <a href="workouts.html" data-p="workouts"><i class="fa-solid fa-list-check"></i> My workouts</a>
+    <div class="group">Account</div>
+    <a href="membership.html" data-p="membership"><i class="fa-solid fa-id-card"></i> My membership</a>
+    <a href="payments.html" data-p="payments"><i class="fa-solid fa-money-bill-wave"></i> Payments</a>
+    <a href="attendance.html" data-p="attendance"><i class="fa-solid fa-qrcode"></i> Attendance</a>
+    <a href="../login.html"><i class="fa-solid fa-right-from-bracket"></i> Log out</a>
+  </nav>
+</aside>
+<main class="main">
+<header class="topbar">
+  <div style="display:flex;align-items:center;gap:12px">
+    <button class="btn menu-btn" data-menu aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
+    <div><h1>Dashboard</h1><div class="sub">Your gym overview</div></div>
+  </div>
+  <div class="user"><div style="text-align:right"><strong id="uName">Member</strong><div class="sub" id="uId"></div></div><div class="avatar" id="uAvatar">M</div></div>
+</header>
+<div id="dash"></div>
+
+<script src="../assets/js/data.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+FT.fillUser();
+
+function render() {
+  const me = FT.currentMember(), box = $('dash');
+  if (!me) { box.innerHTML = '<section class="card"><p style="color:var(--muted)">We could not find your member account. Ask the reception desk for help.</p></section>'; return; }
+
+  const t = FT.getTrainers().find(x => x.id === me.trainerId) || null;
+  const left = FT.daysLeft(me.expires);
+  const mine = FT.getAttendance().filter(a => a.memberId === me.id)
+    .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+  const month = FT.today().slice(0, 7);
+  const works = FT.getWorkouts().filter(w => w.members.includes(me.id));
+
+  const trainerBody = t
+    ? FT.row('Name', FT.esc(t.name)) + FT.row('Specialty', FT.esc(t.spec)) + FT.row('Working days', FT.esc(t.schedule)) + FT.row('Phone', FT.esc(t.phone))
+      + (t.active ? '' : '<p style="color:var(--muted);margin-top:10px">This trainer is no longer available. Choose a new trainer.</p>')
+    : '<p style="color:var(--muted)">You have not chosen a trainer yet. A trainer builds your workout plan and guides your training.</p>';
+
+  const workBody = works.length
+    ? works.map(w => FT.row(FT.esc(w.name), FT.esc(w.category) + ' · ' + FT.esc(w.level) + ' · ' + w.duration + ' weeks')).join('')
+    : '<p style="color:var(--muted)">No workout plan yet. Your trainer will add one for you.</p>';
+
+  const checkBody = mine.length
+    ? '<div class="table-wrap"><table><thead><tr><th>Date</th><th>Time</th></tr></thead><tbody>' +
+      mine.slice(0, 5).map(a => '<tr><td>' + FT.date(a.date) + '</td><td>' + FT.esc(a.time) + '</td></tr>').join('') + '</tbody></table></div>'
+    : '<p style="color:var(--muted)">No check-ins yet. Show your QR code at the door to record your first visit.</p>';
+
+  box.innerHTML =
+    '<section class="stats">' +
+      '<div class="stat hero"><div class="label">Days left</div><div class="value">' + (left == null ? '-' : Math.max(left, 0)) + '</div><small>' + (me.expires ? 'Expires ' + FT.date(me.expires) : 'Waiting for activation') + '</small></div>' +
+      '<div class="stat"><div class="label">Package</div><div class="value">' + FT.esc(me.pkg) + '</div></div>' +
+      '<div class="stat"><div class="label">My trainer</div><div class="value">' + (t ? FT.esc(t.name) : 'None yet') + '</div></div>' +
+      '<div class="stat"><div class="label">Check-ins this month</div><div class="value">' + mine.filter(a => a.date.startsWith(month)).length + '</div></div>' +
+    '</section>' +
+    '<div class="grid-2">' +
+      '<section class="card"><div class="card-head"><h2>My membership</h2><a class="btn btn-sm" href="membership.html">Details</a></div>' +
+        FT.row('Status', FT.statusBadge(me)) + FT.row('Package', FT.esc(me.pkg)) + FT.row('Started', FT.date(me.start)) + FT.row('Expires', FT.date(me.expires)) + '</section>' +
+      '<section class="card"><div class="card-head"><h2>My trainer</h2><a class="btn btn-sm" href="' + (t ? 'my-trainer.html' : 'find-trainer.html') + '">' + (t ? 'View' : 'Find a trainer') + '</a></div>' + trainerBody + '</section>' +
+    '</div>' +
+    '<div class="grid-2" style="margin-top:16px">' +
+      '<section class="card"><div class="card-head"><h2>My workouts</h2><a class="btn btn-sm" href="workouts.html">View all</a></div>' + workBody + '</section>' +
+      '<section class="card"><div class="card-head"><h2>Recent check-ins</h2><a class="btn btn-sm" href="attendance.html">View all</a></div>' + checkBody + '</section>' +
+    '</div>';
+}
+
+window.addEventListener('storage', render);
+render();
+</script>
+</main>
+</div>
+<div class="toast" id="toast"></div>
+<script src="../assets/js/app.js"></script>
+</body></html>

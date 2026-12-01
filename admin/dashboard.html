@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard | FitTrack</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><i class="fa-solid fa-dumbbell"></i> FitTrack</div>
+  <nav class="nav">
+    <a href="dashboard.html" data-p="dashboard" class="active"><i class="fa-solid fa-gauge"></i> Dashboard</a>
+    <a href="receptionists.html" data-p="receptionists"><i class="fa-solid fa-headset"></i> Receptionists</a>
+    <a href="members.html" data-p="members"><i class="fa-solid fa-users"></i> Members</a>
+    <a href="memberships.html" data-p="memberships"><i class="fa-solid fa-id-card"></i> Memberships</a>
+    <a href="attendance.html" data-p="attendance"><i class="fa-solid fa-qrcode"></i> Attendance</a>
+    <a href="payments.html" data-p="payments"><i class="fa-solid fa-money-bill-wave"></i> Payments</a>
+    <div class="group">Training</div>
+    <a href="trainers.html" data-p="trainers"><i class="fa-solid fa-person-running"></i> Trainers</a>
+    <a href="workouts.html" data-p="workouts"><i class="fa-solid fa-list-check"></i> Workouts</a>
+    <div class="group">System</div>
+    <a href="reports.html" data-p="reports"><i class="fa-solid fa-chart-column"></i> Reports</a>
+    <a href="settings.html" data-p="settings"><i class="fa-solid fa-gear"></i> Settings</a>
+    <a href="../login.html"><i class="fa-solid fa-right-from-bracket"></i> Log out</a>
+  </nav>
+</aside>
+<main class="main">
+<header class="topbar">
+  <div style="display:flex;align-items:center;gap:12px">
+    <button class="btn menu-btn" data-menu aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
+    <div><h1>Dashboard</h1><div class="sub">Gym overview for today</div></div>
+  </div>
+  <div class="user"><div style="text-align:right"><strong>Administrator</strong><div class="sub">admin@fittrack.local</div></div><div class="avatar">A</div></div>
+</header>
+<section class="stats">
+  <div class="stat hero"><div class="label">Today's attendance</div><div class="value">86</div><small>14 more than yesterday</small></div>
+  <div class="stat"><div class="label">Total members</div><div class="value">412</div></div>
+  <div class="stat"><div class="label">Active members</div><div class="value">348</div></div>
+  <div class="stat"><div class="label">Expired members</div><div class="value">64</div></div>
+  <div class="stat"><div class="label">Monthly revenue</div><div class="value">186,400 <small>ETB</small></div></div>
+</section>
+<div class="grid-2">
+  <section class="card">
+    <div class="card-head"><h2>Recent registrations</h2><a class="btn btn-sm" href="members.html">View all members</a></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Member ID</th><th>Name</th><th>Package</th><th>Joined</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>FT-0412</td><td>Hana Tesfaye</td><td>Monthly</td><td>27 Nov 2026</td><td><span class="badge ok">Active</span></td></tr>
+        <tr><td>FT-0411</td><td>Abel Mekonnen</td><td>3 Months</td><td>26 Nov 2026</td><td><span class="badge ok">Active</span></td></tr>
+        <tr><td>FT-0410</td><td>Selam Bekele</td><td>Monthly</td><td>25 Nov 2026</td><td><span class="badge warn">Expires in 3 days</span></td></tr>
+        <tr><td>FT-0409</td><td>Dawit Alemu</td><td>Yearly</td><td>24 Nov 2026</td><td><span class="badge ok">Active</span></td></tr>
+      </tbody>
+    </table></div>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>Quick actions</h2></div>
+    <div class="quick">
+      <a class="btn btn-primary" href="members.html"><i class="fa-solid fa-user-plus"></i> Register member</a>
+      <a class="btn" href="attendance.html"><i class="fa-solid fa-qrcode"></i> Scan QR check-in</a>
+      <a class="btn" href="payments.html"><i class="fa-solid fa-receipt"></i> Record payment</a>
+      <a class="btn" href="reports.html"><i class="fa-solid fa-chart-column"></i> View reports</a>
+    </div>
+  </section>
+</div>
+</main>
+</div>
+<div class="toast" id="toast"></div>
+<script src="../assets/js/app.js"></script>
+</body></html>

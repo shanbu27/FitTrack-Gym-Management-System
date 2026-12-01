@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My trainer | FitTrack</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="../assets/css/style.css">
+<style>
+.t-avatar{width:60px;height:60px;border-radius:50%;background:#ff6b14;color:#111;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px;flex-shrink:0}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><i class="fa-solid fa-dumbbell"></i> FitTrack</div>
+  <nav class="nav">
+    <a href="dashboard.html" data-p="dashboard"><i class="fa-solid fa-gauge"></i> Dashboard</a>
+    <div class="group">Training</div>
+    <a href="find-trainer.html" data-p="find-trainer"><i class="fa-solid fa-magnifying-glass"></i> Find trainer</a>
+    <a href="my-trainer.html" data-p="my-trainer" class="active"><i class="fa-solid fa-person-running"></i> My trainer</a>
+    <a href="workouts.html" data-p="workouts"><i class="fa-solid fa-list-check"></i> My workouts</a>
+    <div class="group">Account</div>
+    <a href="membership.html" data-p="membership"><i class="fa-solid fa-id-card"></i> My membership</a>
+    <a href="payments.html" data-p="payments"><i class="fa-solid fa-money-bill-wave"></i> Payments</a>
+    <a href="attendance.html" data-p="attendance"><i class="fa-solid fa-qrcode"></i> Attendance</a>
+    <a href="../login.html"><i class="fa-solid fa-right-from-bracket"></i> Log out</a>
+  </nav>
+</aside>
+<main class="main">
+<header class="topbar">
+  <div style="display:flex;align-items:center;gap:12px">
+    <button class="btn menu-btn" data-menu aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
+    <div><h1>My trainer</h1><div class="sub">Your trainer and the plans they made for you</div></div>
+  </div>
+  <div class="user"><div style="text-align:right"><strong id="uName">Member</strong><div class="sub" id="uId"></div></div><div class="avatar" id="uAvatar">M</div></div>
+</header>
+<div id="box"></div>
+
+<script src="../assets/js/data.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+FT.fillUser();
+
+function render() {
+  const me = FT.currentMember(), box = $('box');
+  if (!me) { box.innerHTML = '<section class="card"><p style="color:var(--muted)">We could not find your member account. Ask the reception desk for help.</p></section>'; return; }
+  const t = FT.getTrainers().find(x => x.id === me.trainerId);
+
+  if (!t) {
+    box.innerHTML = '<section class="card" style="text-align:center;padding:36px 20px"><h2 style="margin-bottom:8px">You have not chosen a trainer yet</h2>' +
+      '<p style="color:var(--muted);margin-bottom:18px">A trainer builds your workout plan and guides your training. Read the profiles and pick the one that fits your goals.</p>' +
+      '<a class="btn btn-primary" href="find-trainer.html"><i class="fa-solid fa-magnifying-glass"></i> Find a trainer</a></section>';
+    return;
+  }
+
+  const works = FT.getWorkouts().filter(w => w.trainer === t.name && w.members.includes(me.id));
+  const workBody = works.length
+    ? works.map(w => FT.row(FT.esc(w.name), FT.esc(w.category) + ' · ' + FT.esc(w.level) + ' · ' + w.duration + ' weeks')).join('')
+    : '<p style="color:var(--muted)">No workout plan from this trainer yet.</p>';
+
+  box.innerHTML =
+    (t.active ? '' : '<section class="card" style="margin-bottom:16px;border-color:var(--warn)"><strong>This trainer is no longer available.</strong> <span style="color:var(--muted)">Choose a new trainer to keep getting workout plans.</span> <a class="btn btn-sm" href="find-trainer.html" style="margin-left:8px">Find a trainer</a></section>') +
+    '<div class="grid-2">' +
+      '<section class="card"><div style="display:flex;align-items:center;gap:16px;margin-bottom:16px"><div class="t-avatar">' + FT.esc(FT.initials(t.name)) + '</div>' +
+        '<div><h2 style="margin:0 0 6px">' + FT.esc(t.name) + '</h2><span style="color:#ff9145">' + FT.esc(t.spec) + '</span></div></div>' +
+        '<p style="color:var(--muted);line-height:1.6;margin-bottom:12px">' + FT.esc(t.bio || '') + '</p>' +
+        FT.row('Experience', Number(t.years) + ' year' + (Number(t.years) === 1 ? '' : 's')) + FT.row('Working days', FT.esc(t.schedule)) + FT.row('Phone', FT.esc(t.phone)) +
+        '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px"><a class="btn btn-primary" href="find-trainer.html">Change trainer</a>' +
+        '<button class="btn" onclick="leave()">Stop training with this trainer</button></div></section>' +
+      '<section class="card"><div class="card-head"><h2>Plans from ' + FT.esc(t.name.split(' ')[0]) + '</h2><a class="btn btn-sm" href="workouts.html">All workouts</a></div>' + workBody + '</section>' +
+    '</div>';
+}
+
+function leave() {
+  const members = FT.getMembers(), me = members.find(m => m.id === FT.DEMO_MEMBER_ID);
+  if (!me || me.trainerId == null) return;
+  if (!confirm('Stop training with your current trainer? You can choose a new trainer at any time.')) return;
+  me.trainerId = null;
+  FT.saveMembers(members);
+  render();
+  toast('You no longer have a trainer. You can choose a new one at any time.');
+}
+
+window.addEventListener('storage', render);
+render();
+</script>
+</main>
+</div>
+<div class="toast" id="toast"></div>
+<script src="../assets/js/app.js"></script>
+</body></html>

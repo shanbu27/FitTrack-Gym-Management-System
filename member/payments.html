@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payments | FitTrack</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="../assets/css/style.css">
+<style>
+.receipt{background:#fff;color:#111;border-radius:8px;padding:24px;font-family:var(--font)}
+.receipt h3{font-size:26px;color:#111}
+.receipt .r{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px dashed #ccc}
+.receipt .total{font-family:var(--head);font-size:28px;font-weight:700;margin-top:12px;display:flex;justify-content:space-between}
+@media print{
+  body *{visibility:hidden}
+  #receiptArea,#receiptArea *{visibility:visible}
+  #receiptArea{position:absolute;left:0;top:0;width:100%}
+}
+</style>
+
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><i class="fa-solid fa-dumbbell"></i> FitTrack</div>
+  <nav class="nav">
+    <a href="dashboard.html" data-p="dashboard"><i class="fa-solid fa-gauge"></i> Dashboard</a>
+    <div class="group">Training</div>
+    <a href="find-trainer.html" data-p="find-trainer"><i class="fa-solid fa-magnifying-glass"></i> Find trainer</a>
+    <a href="my-trainer.html" data-p="my-trainer"><i class="fa-solid fa-person-running"></i> My trainer</a>
+    <a href="workouts.html" data-p="workouts"><i class="fa-solid fa-list-check"></i> My workouts</a>
+    <div class="group">Account</div>
+    <a href="membership.html" data-p="membership"><i class="fa-solid fa-id-card"></i> My membership</a>
+    <a href="payments.html" data-p="payments" class="active"><i class="fa-solid fa-money-bill-wave"></i> Payments</a>
+    <a href="attendance.html" data-p="attendance"><i class="fa-solid fa-qrcode"></i> Attendance</a>
+    <a href="../login.html"><i class="fa-solid fa-right-from-bracket"></i> Log out</a>
+  </nav>
+</aside>
+<main class="main">
+<header class="topbar">
+  <div style="display:flex;align-items:center;gap:12px">
+    <button class="btn menu-btn" data-menu aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
+    <div><h1>Payments</h1><div class="sub">Your payment history and receipts</div></div>
+  </div>
+  <div class="user"><div style="text-align:right"><strong id="uName">Member</strong><div class="sub" id="uId"></div></div><div class="avatar" id="uAvatar">M</div></div>
+</header>
+<div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))" id="stats"></div>
+<section class="card">
+  <div class="card-head"><h2>Payment history</h2></div>
+  <div class="toolbar">
+    <input class="input" id="tableSearch" placeholder="Search by receipt no. or package" aria-label="Search payments">
+    <select class="input" id="statusFilter" style="max-width:200px" aria-label="Filter by payment method">
+      <option value="">All methods</option><option value="cash">Cash</option><option value="telebirr">Telebirr</option><option value="cbe">CBE Birr</option><option value="bank">Bank transfer</option>
+    </select>
+  </div>
+  <div class="table-wrap"><table id="dataTable">
+    <thead><tr><th>Receipt</th><th>Date</th><th>Package</th><th>Method</th><th>Amount</th><th>Receipt</th></tr></thead>
+    <tbody id="payBody"></tbody>
+  </table></div>
+</section>
+
+<div class="modal" id="receiptModal" role="dialog" aria-modal="true" aria-label="Receipt">
+  <div class="modal-box">
+    <div id="receiptArea"></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px">
+      <button class="btn" data-close>Close</button><button class="btn btn-primary" onclick="window.print()"><i class="fa-solid fa-print"></i> Print receipt</button>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/js/data.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+FT.fillUser();
+let mine = [];
+
+function render() {
+  const me = FT.currentMember();
+  if (!me) { $('payBody').innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted)">We could not find your member account. Ask the reception desk for help.</td></tr>'; return; }
+
+  mine = FT.getPayments().filter(p => p.memberId === me.id).sort((a, b) => b.date.localeCompare(a.date) || b.no.localeCompare(a.no));
+  const total = mine.reduce((s, p) => s + p.amt, 0);
+
+  $('stats').innerHTML =
+    '<div class="stat hero"><div class="label">Total paid</div><div class="value">' + total.toLocaleString() + ' <small>ETB</small></div></div>' +
+    '<div class="stat"><div class="label">Payments</div><div class="value">' + mine.length + '</div></div>' +
+    '<div class="stat"><div class="label">Last payment</div><div class="value" style="font-size:26px">' + (mine.length ? FT.date(mine[0].date) : '-') + '</div></div>';
+
+  $('payBody').innerHTML = mine.map(p =>
+    '<tr data-status="' + p.method + '"><td>' + FT.esc(p.no) + '</td><td>' + FT.date(p.date) + '</td><td>' + FT.esc(p.pkg) + '</td><td>' + FT.esc(FT.METHODS[p.method] || p.method) + '</td><td>' + FT.etb(p.amt) + '</td>' +
+    '<td><button class="btn btn-sm" onclick="receipt(\'' + FT.esc(p.no) + '\')"><i class="fa-solid fa-receipt"></i> View</button></td></tr>').join('') +
+    '<tr id="emptyRow" style="' + (mine.length ? 'display:none' : '') + '"><td colspan="6" style="text-align:center;color:var(--muted)">' +
+    (mine.length ? 'No payments match your search. Try a different receipt number or clear the filter.' : 'No payments yet. Your receipts appear here after you pay at the reception desk.') + '</td></tr>';
+}
+
+function receipt(no) {
+  const p = mine.find(x => x.no === no), me = FT.currentMember();
+  if (!p || !me) return;
+  $('receiptArea').innerHTML = '<div class="receipt"><h3>FitTrack Gym</h3><p style="color:#555;margin-bottom:12px">Payment receipt ' + FT.esc(p.no) + '</p>' +
+    '<div class="r"><span>Date</span><span>' + FT.date(p.date) + '</span></div>' +
+    '<div class="r"><span>Member</span><span>' + FT.esc(me.name) + ' (' + FT.esc(me.id) + ')</span></div>' +
+    '<div class="r"><span>Package</span><span>' + FT.esc(p.pkg) + '</span></div>' +
+    '<div class="r"><span>Method</span><span>' + FT.esc(FT.METHODS[p.method] || p.method) + '</span></div>' +
+    '<div class="total"><span>Total paid</span><span>' + FT.etb(p.amt) + '</span></div></div>';
+  $('receiptModal').classList.add('open');
+}
+
+window.addEventListener('storage', render);
+render();
+</script>
+</main>
+</div>
+<div class="toast" id="toast"></div>
+<script src="../assets/js/app.js"></script>
+</body></html>

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Receptionists | FitTrack</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><i class="fa-solid fa-dumbbell"></i> FitTrack</div>
+  <nav class="nav">
+    <a href="dashboard.html" data-p="dashboard"><i class="fa-solid fa-gauge"></i> Dashboard</a>
+    <a href="receptionists.html" data-p="receptionists" class="active"><i class="fa-solid fa-headset"></i> Receptionists</a>
+    <a href="members.html" data-p="members"><i class="fa-solid fa-users"></i> Members</a>
+    <a href="memberships.html" data-p="memberships"><i class="fa-solid fa-id-card"></i> Memberships</a>
+    <a href="attendance.html" data-p="attendance"><i class="fa-solid fa-qrcode"></i> Attendance</a>
+    <a href="payments.html" data-p="payments"><i class="fa-solid fa-money-bill-wave"></i> Payments</a>
+    <div class="group">Training</div>
+    <a href="trainers.html" data-p="trainers"><i class="fa-solid fa-person-running"></i> Trainers</a>
+    <a href="workouts.html" data-p="workouts"><i class="fa-solid fa-list-check"></i> Workouts</a>
+    <div class="group">System</div>
+    <a href="reports.html" data-p="reports"><i class="fa-solid fa-chart-column"></i> Reports</a>
+    <a href="settings.html" data-p="settings"><i class="fa-solid fa-gear"></i> Settings</a>
+    <a href="../login.html"><i class="fa-solid fa-right-from-bracket"></i> Log out</a>
+  </nav>
+</aside>
+<main class="main">
+<header class="topbar">
+  <div style="display:flex;align-items:center;gap:12px">
+    <button class="btn menu-btn" data-menu aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
+    <div><h1>Receptionists</h1><div class="sub">Register receptionists, set their shifts and manage accounts</div></div>
+  </div>
+  <div class="user"><div style="text-align:right"><strong>Administrator</strong><div class="sub">admin@fittrack.local</div></div><div class="avatar">A</div></div>
+</header>
+
+<div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+  <div class="stat"><div class="label">Total receptionists</div><div class="value" id="sTotal">0</div></div>
+  <div class="stat"><div class="label">Active accounts</div><div class="value" id="sActive">0</div></div>
+  <div class="stat"><div class="label">Disabled accounts</div><div class="value" id="sDisabled">0</div></div>
+</div>
+
+<section class="card">
+  <div class="toolbar">
+    <input class="input" id="tableSearch" placeholder="Search by name, phone or shift" aria-label="Search receptionists">
+    <select class="input" id="statusFilter" style="max-width:180px" aria-label="Filter by account status">
+      <option value="">All accounts</option><option value="active">Active</option><option value="disabled">Disabled</option>
+    </select>
+    <button class="btn btn-primary" id="newRec" style="margin-left:auto"><i class="fa-solid fa-user-plus"></i> Register receptionist</button>
+  </div>
+  <div class="table-wrap"><table id="dataTable">
+    <thead><tr><th>Name</th><th>Phone</th><th>Shift</th><th>Account</th><th>Actions</th></tr></thead>
+    <tbody id="rBody"></tbody>
+  </table></div>
+</section>
+
+<div class="modal" id="recModal" role="dialog" aria-modal="true" aria-labelledby="rTitle">
+  <div class="modal-box">
+    <div class="card-head"><h2 id="rTitle">Register receptionist</h2><button class="btn btn-sm" data-close aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+    <form id="recForm" novalidate>
+      <div class="field"><label for="rName">Full name</label><input class="input" id="rName" required><div class="error">Enter the receptionist's name.</div></div>
+      <div class="form-row">
+        <div class="field"><label for="rPhone">Phone</label><input class="input" id="rPhone" type="tel" required><div class="error">Enter a phone number.</div></div>
+        <div class="field"><label for="rShift">Shift</label>
+          <select class="input" id="rShift"><option>Morning (6:00 - 12:00)</option><option>Afternoon (12:00 - 18:00)</option><option>Evening (18:00 - 22:00)</option></select></div>
+      </div>
+      <div class="field"><label for="rEmail">Email (used to sign in)</label><input class="input" id="rEmail" type="email" required><div class="error">Enter an email address.</div></div>
+      <p id="rNote" style="color:var(--muted);font-size:14px;margin-bottom:14px">A temporary password is created when you save. The receptionist changes it at first sign-in.</p>
+      <div style="display:flex;gap:10px;justify-content:flex-end">
+        <button type="button" class="btn" data-close>Cancel</button><button class="btn btn-primary" type="submit">Save receptionist</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+// DEMO DATA: replaced by PHP/MySQL in the backend phase.
+let recs=[
+ {id:1,name:'Tigist Alemayehu',phone:'0911 300 410',shift:'Morning (6:00 - 12:00)',email:'tigist@fittrack.local',active:true},
+ {id:2,name:'Bethlehem Kassa',phone:'0922 780 155',shift:'Afternoon (12:00 - 18:00)',email:'bethlehem@fittrack.local',active:true},
+ {id:3,name:'Natnael Desta',phone:'0933 615 902',shift:'Evening (18:00 - 22:00)',email:'natnael@fittrack.local',active:false}];
+const $=id=>document.getElementById(id);
+let editing=null;
+
+function render(){
+  $('rBody').innerHTML=recs.map(r=>`<tr data-status="${r.active?'active':'disabled'}"><td>${r.name}<br><small style="color:var(--muted)">${r.email}</small></td><td>${r.phone}</td><td>${r.shift}</td>
+   <td>${r.active?'<span class="badge ok">Active</span>':'<span class="badge bad">Disabled</span>'}</td>
+   <td><button class="btn btn-sm" onclick="edit(${r.id})" aria-label="Edit ${r.name}"><i class="fa-solid fa-pen"></i></button>
+   <button class="btn btn-sm" onclick="toggle(${r.id})" aria-label="${r.active?'Disable':'Enable'} account"><i class="fa-solid ${r.active?'fa-ban':'fa-circle-check'}"></i></button>
+   <button class="btn btn-sm" onclick="del(${r.id})" aria-label="Delete ${r.name}"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('')
+   +'<tr id="emptyRow" style="display:none"><td colspan="5" style="text-align:center;color:var(--muted)">No receptionists match your search. Try a different name or clear the filter.</td></tr>';
+  const a=recs.filter(r=>r.active).length;
+  $('sTotal').textContent=recs.length;$('sActive').textContent=a;$('sDisabled').textContent=recs.length-a;
+}
+function edit(id){
+  editing=id;const r=recs.find(x=>x.id===id);
+  $('rTitle').textContent='Edit receptionist';
+  $('rName').value=r.name;$('rPhone').value=r.phone;$('rShift').value=r.shift;$('rEmail').value=r.email;
+  $('rNote').style.display='none';
+  $('recModal').classList.add('open');
+}
+function toggle(id){
+  const r=recs.find(x=>x.id===id);r.active=!r.active;render();
+  toast(r.active?'Account enabled':'Account disabled');
+}
+function del(id){
+  const r=recs.find(x=>x.id===id);
+  if(!confirm('Delete '+r.name+'? This removes their account and cannot be undone.')) return;
+  recs=recs.filter(x=>x.id!==id);render();toast('Receptionist deleted');
+}
+
+$('newRec').onclick=()=>{
+  editing=null;$('rTitle').textContent='Register receptionist';
+  $('recForm').reset();$('rNote').style.display='';
+  $('recModal').classList.add('open');
+};
+$('recForm').onsubmit=e=>{
+  e.preventDefault();
+  if(!validateForm(e.target)) return toast('Fill in the highlighted fields.',true);
+  const v={name:$('rName').value.trim(),phone:$('rPhone').value.trim(),shift:$('rShift').value,email:$('rEmail').value.trim()};
+  if(recs.some(x=>x.email.toLowerCase()===v.email.toLowerCase()&&x.id!==editing)) return toast('This email is already used by another receptionist.',true);
+  if(editing) Object.assign(recs.find(x=>x.id===editing),v); else recs.push({id:Date.now(),active:true,...v});
+  $('recModal').classList.remove('open');render();toast('Receptionist saved');
+};
+render();
+</script>
+</main>
+</div>
+<div class="toast" id="toast"></div>
+<script src="../assets/js/app.js"></script>
+</body></html>

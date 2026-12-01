@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Members | FitTrack</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><i class="fa-solid fa-dumbbell"></i> FitTrack</div>
+  <nav class="nav">
+    <a href="dashboard.html" data-p="dashboard"><i class="fa-solid fa-gauge"></i> Dashboard</a>
+    <a href="receptionists.html" data-p="receptionists"><i class="fa-solid fa-headset"></i> Receptionists</a>
+    <a href="members.html" data-p="members" class="active"><i class="fa-solid fa-users"></i> Members</a>
+    <a href="memberships.html" data-p="memberships"><i class="fa-solid fa-id-card"></i> Memberships</a>
+    <a href="attendance.html" data-p="attendance"><i class="fa-solid fa-qrcode"></i> Attendance</a>
+    <a href="payments.html" data-p="payments"><i class="fa-solid fa-money-bill-wave"></i> Payments</a>
+    <div class="group">Training</div>
+    <a href="trainers.html" data-p="trainers"><i class="fa-solid fa-person-running"></i> Trainers</a>
+    <a href="workouts.html" data-p="workouts"><i class="fa-solid fa-list-check"></i> Workouts</a>
+    <div class="group">System</div>
+    <a href="reports.html" data-p="reports"><i class="fa-solid fa-chart-column"></i> Reports</a>
+    <a href="settings.html" data-p="settings"><i class="fa-solid fa-gear"></i> Settings</a>
+    <a href="../login.html"><i class="fa-solid fa-right-from-bracket"></i> Log out</a>
+  </nav>
+</aside>
+<main class="main">
+<header class="topbar">
+  <div style="display:flex;align-items:center;gap:12px">
+    <button class="btn menu-btn" data-menu aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
+    <div><h1>Members</h1><div class="sub">Register, search and manage gym members</div></div>
+  </div>
+  <div class="user"><div style="text-align:right"><strong id="uName">Administrator</strong><div class="sub" id="uId"></div></div><div class="avatar" id="uAvatar">A</div></div>
+</header>
+<section class="card">
+  <div class="toolbar">
+    <input class="input" id="tableSearch" placeholder="Search by name, ID, phone or trainer" aria-label="Search members">
+    <select class="input" id="statusFilter" style="max-width:180px" aria-label="Filter by status">
+      <option value="">All statuses</option><option value="active">Active</option><option value="pending">Pending</option><option value="expired">Expired</option><option value="inactive">Inactive</option>
+    </select>
+    <button class="btn btn-primary" id="newMember" style="margin-left:auto"><i class="fa-solid fa-user-plus"></i> Register member</button>
+  </div>
+  <div class="table-wrap"><table id="dataTable">
+    <thead><tr><th>Member ID</th><th>Name</th><th>Phone</th><th>Package</th><th>Trainer</th><th>Expires</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody id="mBody"><tr><td colspan="8" style="text-align:center;color:var(--muted)">Loading members...</td></tr></tbody>
+  </table></div>
+</section>
+
+<div class="modal" id="memberModal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <div class="modal-box">
+    <div class="card-head"><h2 id="mTitle">Register member</h2><button class="btn btn-sm" data-close aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+    <form id="memberForm" novalidate>
+      <div class="form-row">
+        <div class="field"><label for="fn">First name</label><input class="input" id="fn" required><div class="error">Enter a first name.</div></div>
+        <div class="field"><label for="ln">Last name</label><input class="input" id="ln" required><div class="error">Enter a last name.</div></div>
+      </div>
+      <div class="form-row">
+        <div class="field"><label for="ph">Phone</label><input class="input" id="ph" type="tel" required><div class="error">Enter a phone number.</div></div>
+        <div class="field"><label for="gn">Gender</label><select class="input" id="gn"><option>Female</option><option>Male</option></select></div>
+      </div>
+      <div class="field"><label for="em">Email (optional)</label><input class="input" id="em" type="email"></div>
+      <div class="form-row">
+        <div class="field"><label for="pk">Package</label><select class="input" id="pk"></select></div>
+        <div class="field"><label for="sd">Start date</label><input class="input" id="sd" type="date"></div>
+      </div>
+      <div class="field"><label for="tr">Trainer</label><select class="input" id="tr"></select>
+        <small style="color:var(--muted)">Only active trainers can be chosen. The member can change trainer later.</small></div>
+      <p id="mNote" style="color:var(--muted);font-size:14px;margin-bottom:14px">A member ID and QR code are created automatically. A temporary password is shown once after you save.</p>
+      <div style="display:flex;gap:10px;justify-content:flex-end">
+        <button type="button" class="btn" data-close>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="saveBtn">Save member</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal" id="viewModal" role="dialog" aria-modal="true" aria-labelledby="vTitle">
+  <div class="modal-box">
+    <div class="card-head"><h2 id="vTitle">Member details</h2><button class="btn btn-sm" data-close aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+    <div id="vBody" style="margin-bottom:16px"></div>
+    <div style="display:flex;justify-content:flex-end"><button class="btn" data-close>Close</button></div>
+  </div>
+</div>
+
+<div class="modal" id="pwModal" role="dialog" aria-modal="true" aria-labelledby="pwTitle">
+  <div class="modal-box">
+    <div class="card-head"><h2 id="pwTitle">Member registered</h2></div>
+    <p style="color:var(--muted);margin-bottom:12px">Give these sign-in details to the member. The password is shown <strong>only now</strong> and cannot be viewed again. They will choose their own password the first time they sign in.</p>
+    <div style="background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:16px">
+      <div style="display:flex;justify-content:space-between;gap:12px;padding:6px 0"><span style="color:var(--muted)">Name</span><strong id="pwName"></strong></div>
+      <div style="display:flex;justify-content:space-between;gap:12px;padding:6px 0"><span style="color:var(--muted)">Member ID</span><strong id="pwId"></strong></div>
+      <div style="display:flex;justify-content:space-between;gap:12px;padding:6px 0"><span style="color:var(--muted)">Temporary password</span><strong id="pwTemp" style="font-family:monospace;font-size:20px"></strong></div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button class="btn" id="pwCopy"><i class="fa-solid fa-copy"></i> Copy</button>
+      <button class="btn btn-primary" data-close>Done</button>
+    </div>
+  </div>
+</div>
+
+</main>
+</div>
+<div class="toast" id="toast"></div>
+<script src="../assets/js/app.js"></script>
+<script src="../assets/js/api.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = API.esc;
+const today = new Date().toLocaleDateString('en-CA'); // local date as YYYY-MM-DD
+const fmtDate = d => d ? new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '-';
+const BADGE = {
+  active:   '<span class="badge ok">Active</span>',
+  pending:  '<span class="badge warn">Pending</span>',
+  expired:  '<span class="badge bad">Expired</span>',
+  inactive: '<span class="badge warn">Inactive</span>'
+};
+let members = [], trainers = [], packages = [], editing = null;
+
+const byId = id => members.find(x => x.id === id);
+
+function trainerCell(m) {
+  const t = trainers.find(x => x.id === m.trainer_id);
+  if (!t) return '<span style="color:var(--muted)">No trainer yet</span>';
+  return esc(t.name) + (t.active ? '' : ' <small style="color:var(--muted)">(disabled)</small>');
+}
+
+function actionButtons(m) {
+  const id = esc(m.id), name = esc(m.name);
+  const state = m.status === 'pending'
+    ? `<button class="btn btn-sm" data-act="activate" data-id="${id}" aria-label="Activate ${name}"><i class="fa-solid fa-circle-check"></i></button>`
+    : `<button class="btn btn-sm" data-act="toggle" data-id="${id}" aria-label="${m.status === 'inactive' ? 'Reactivate' : 'Deactivate'} ${name}"><i class="fa-solid ${m.status === 'inactive' ? 'fa-circle-check' : 'fa-ban'}"></i></button>`;
+  return `<button class="btn btn-sm" data-act="view" data-id="${id}" aria-label="View ${name}"><i class="fa-solid fa-eye"></i></button>
+    <button class="btn btn-sm" data-act="edit" data-id="${id}" aria-label="Edit ${name}"><i class="fa-solid fa-pen"></i></button> ${state}`;
+}
+
+function render() {
+  $('mBody').innerHTML = members.map(m => {
+    const t = trainers.find(x => x.id === m.trainer_id);
+    return `<tr data-status="${esc(m.status)}"><td>${esc(m.id)}</td><td>${esc(m.name)}</td><td>${esc(m.phone)}</td><td>${esc(m.pkg || '-')}</td>
+      <td>${trainerCell(m)}<span hidden>${esc(t ? t.name : '')}</span></td><td>${fmtDate(m.expires)}</td><td>${BADGE[m.status] || ''}</td><td>${actionButtons(m)}</td></tr>`;
+  }).join('') + '<tr id="emptyRow" style="display:none"><td colspan="8" style="text-align:center;color:var(--muted)">No members match your search. Try a different name or clear the filter.</td></tr>';
+  $('tableSearch').dispatchEvent(new Event('input')); // re-apply the search and status filter
+}
+
+async function load() {
+  try {
+    [members, trainers, packages] = await Promise.all([API.get('/members'), API.get('/trainers'), API.get('/packages')]);
+    $('pk').innerHTML = packages.map(p => `<option value="${p.id}">${esc(p.name)} - ${Number(p.price).toLocaleString()} ETB</option>`).join('');
+    render();
+  } catch (err) {
+    $('mBody').innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--bad)">${esc(err.message)}</td></tr>`;
+  }
+}
+
+// Active trainers, plus the member's current trainer if that account is now disabled.
+function fillTrainers(selectedId) {
+  const opts = trainers.filter(t => t.active || t.id === selectedId);
+  $('tr').innerHTML = '<option value="">No trainer yet</option>' + opts.map(t =>
+    `<option value="${t.id}">${esc(t.name)} - ${esc(t.spec)}${t.active ? '' : ' (disabled)'}</option>`).join('');
+  $('tr').value = selectedId == null ? '' : String(selectedId);
+}
+
+function view(id) {
+  const m = byId(id), t = trainers.find(x => x.id === m.trainer_id);
+  const row = (k, v) => `<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px dashed var(--line)"><span style="color:var(--muted)">${k}</span><span style="text-align:right">${v}</span></div>`;
+  $('vBody').innerHTML =
+    row('Member ID', esc(m.id)) + row('Name', esc(m.name)) + row('Phone', esc(m.phone)) +
+    row('Gender', esc(m.gender || '-')) + row('Email', esc(m.email || '-')) + row('Package', esc(m.pkg || '-')) +
+    row('Start date', fmtDate(m.start)) + row('Expires', fmtDate(m.expires)) +
+    row('Trainer', t ? esc(t.name) : 'No trainer yet') + row('Status', BADGE[m.status] || '');
+  $('viewModal').classList.add('open');
+}
+
+function edit(id) {
+  const m = byId(id);
+  editing = id;
+  $('mTitle').textContent = 'Edit member';
+  const parts = m.name.split(' ');
+  $('fn').value = parts[0]; $('ln').value = parts.slice(1).join(' ');
+  $('ph').value = m.phone; $('gn').value = m.gender || 'Female'; $('em').value = m.email || '';
+  if (m.package_id) $('pk').value = String(m.package_id);
+  $('sd').value = m.start || today;
+  fillTrainers(m.trainer_id);
+  $('mNote').style.display = 'none';
+  $('memberModal').classList.add('open');
+}
+
+async function toggle(id) {
+  const r = await API.post('/members/' + encodeURIComponent(id) + '/toggle');
+  await load();
+  toast(r.status === 'inactive' ? 'Member deactivated' : 'Member reactivated');
+}
+
+async function activate(id) {
+  await API.post('/members/' + encodeURIComponent(id) + '/activate');
+  await load();
+  toast('Member activated. Record their payment on the Payments page.');
+}
+
+$('mBody').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-act]');
+  if (!b) return;
+  const act = b.dataset.act, id = b.dataset.id;
+  try {
+    if (act === 'view') view(id);
+    else if (act === 'edit') edit(id);
+    else if (act === 'toggle') await toggle(id);
+    else if (act === 'activate') await activate(id);
+  } catch (err) { toast(err.message, true); }
+});
+
+$('newMember').onclick = () => {
+  editing = null;
+  $('mTitle').textContent = 'Register member';
+  $('memberForm').reset();
+  $('sd').value = today;
+  fillTrainers(null);
+  $('mNote').style.display = '';
+  $('memberModal').classList.add('open');
+};
+
+$('memberForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!validateForm(e.target)) { toast('Fill in the highlighted fields.', true); return; }
+  if (!packages.length) { toast('Create a package first on the Memberships page.', true); return; }
+  const body = {
+    name: ($('fn').value.trim() + ' ' + $('ln').value.trim()).trim(),
+    phone: $('ph').value.trim(), gender: $('gn').value, email: $('em').value.trim(),
+    package_id: Number($('pk').value), start: $('sd').value || today,
+    trainer_id: $('tr').value ? Number($('tr').value) : null
+  };
+  const btn = $('saveBtn');
+  btn.disabled = true;
+  try {
+    if (editing) {
+      await API.put('/members/' + encodeURIComponent(editing), body);
+      $('memberModal').classList.remove('open');
+      await load(); toast('Member updated');
+    } else {
+      const r = await API.post('/members', body);
+      $('memberModal').classList.remove('open');
+      $('pwName').textContent = r.name; $('pwId').textContent = r.id; $('pwTemp').textContent = r.temp_password;
+      $('pwModal').classList.add('open');
+      await load();
+    }
+  } catch (err) {
+    toast(err.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$('pwCopy').onclick = async () => {
+  const text = 'Member ID: ' + $('pwId').textContent + '\nTemporary password: ' + $('pwTemp').textContent;
+  try { await navigator.clipboard.writeText(text); toast('Copied'); }
+  catch (e) { toast('Could not copy. Write the password down instead.', true); }
+};
+
+if (API.guard(['admin', 'receptionist'])) { API.fillUser(); load(); }
+</script>
+</body></html>

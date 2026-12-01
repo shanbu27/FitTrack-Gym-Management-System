@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Find Trainer | FitTrack</title>
+
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            background: #101114;
+            color: #fff;
+            font-family: Arial, sans-serif;
+        }
+
+        .dashboard { display: flex; min-height: 100vh; }
+
+        .sidebar {
+            width: 250px;
+            min-width: 250px;
+            background: #191a1f;
+            padding: 25px 15px;
+            border-right: 1px solid #303138;
+            min-height: 100vh;
+        }
+
+        .logo {
+            color: #ff7a18;
+            font-size: 25px;
+            font-weight: bold;
+            padding: 0 15px;
+            margin-bottom: 40px;
+        }
+
+        .sidebar-menu { display: flex; flex-direction: column; gap: 8px; }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            padding: 13px 15px;
+            color: #aaa;
+            text-decoration: none;
+            border-radius: 7px;
+            font-size: 14px;
+            transition: 0.2s;
+        }
+
+        .nav-link:hover,
+        .nav-link.active { background: #30251e; color: #ff7a18; }
+
+        .nav-link i { width: 20px; text-align: center; }
+
+        .main-content { flex: 1; padding: 30px; min-width: 0; }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 35px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .topbar h2 { margin: 0; font-size: 23px; }
+        .welcome { color: #aaa; font-size: 14px; }
+
+        .page-heading { margin-bottom: 20px; }
+        .page-heading h1 { margin: 0 0 10px; font-size: 28px; }
+        .page-heading p { color: #aaa; line-height: 1.6; margin: 0; }
+
+        .current {
+            background: #1b1c21;
+            border: 1px solid #303138;
+            border-left: 4px solid #ff7a18;
+            border-radius: 8px;
+            padding: 14px 18px;
+            margin-bottom: 25px;
+            font-size: 14px;
+            color: #ccc;
+        }
+        .current strong { color: #fff; }
+
+        .filters { display: flex; gap: 12px; margin-bottom: 25px; flex-wrap: wrap; }
+
+        .filters input,
+        .filters select {
+            background: #1b1c21;
+            border: 1px solid #33343a;
+            color: white;
+            padding: 13px;
+            border-radius: 7px;
+            outline: none;
+        }
+
+        .filters input { flex: 1; min-width: 200px; }
+
+        .trainer-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 22px;
+        }
+
+        .trainer-card {
+            background: #1b1c21;
+            border: 1px solid #303138;
+            border-radius: 12px;
+            padding: 22px;
+            transition: 0.3s;
+        }
+
+        .trainer-card:hover { border-color: #ff7a18; transform: translateY(-3px); }
+        .trainer-card.mine { border-color: #ff7a18; }
+
+        .trainer-header { display: flex; align-items: center; gap: 15px; margin-bottom: 18px; }
+
+        .avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: #ff7a18;
+            color: #111;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .trainer-header h3 { margin: 0 0 7px; }
+        .specialty { color: #ff9145; font-size: 13px; }
+
+        .status {
+            display: inline-block;
+            background: #183527;
+            color: #55d68a;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+        }
+
+        .description { color: #aaa; font-size: 13px; line-height: 1.7; margin: 18px 0; }
+
+        .details { border-top: 1px solid #33343a; padding-top: 13px; }
+        .details p { color: #bbb; font-size: 13px; line-height: 1.5; margin: 0 0 8px; }
+        .details strong { color: white; }
+
+        .choose-btn {
+            width: 100%;
+            background: #ff7a18;
+            color: #111;
+            border: none;
+            padding: 12px;
+            border-radius: 7px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+
+        .choose-btn:hover { background: #ff9747; }
+        .choose-btn:disabled { background: #555; color: #ddd; cursor: not-allowed; }
+
+        .empty-message { display: none; color: #aaa; padding: 30px; text-align: center; }
+
+        .toast {
+            display: none;
+            position: fixed;
+            right: 25px;
+            bottom: 25px;
+            max-width: 340px;
+            background: #25262c;
+            border-left: 4px solid #ff7a18;
+            padding: 15px 20px;
+            border-radius: 7px;
+            z-index: 10;
+        }
+        .toast.error { border-left-color: #ef4444; }
+
+        @media (max-width: 750px) {
+            .dashboard { flex-direction: column; }
+            .sidebar { width: 100%; min-width: 0; min-height: auto; padding: 15px; }
+            .logo { margin-bottom: 15px; }
+            .sidebar-menu { flex-direction: row; flex-wrap: wrap; }
+            .nav-link { padding: 10px; }
+            .main-content { padding: 20px; }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="dashboard">
+
+    <!-- MEMBER SIDEBAR -->
+    <aside class="sidebar">
+
+        <div class="logo">
+            <i class="fas fa-dumbbell"></i> FitTrack
+        </div>
+
+        <nav class="sidebar-menu">
+
+            <a href="dashboard.html" class="nav-link">
+                <i class="fas fa-chart-line"></i> Dashboard
+            </a>
+
+            <a href="find-trainer.html" class="nav-link active">
+                <i class="fas fa-user-tie"></i> Find Trainer
+            </a>
+
+            <a href="my-trainer.html" class="nav-link">
+                <i class="fas fa-users"></i> My Trainer
+            </a>
+
+            <a href="workouts.html" class="nav-link">
+                <i class="fas fa-dumbbell"></i> My Workouts
+            </a>
+
+            <a href="membership.html" class="nav-link">
+                <i class="fas fa-id-card"></i> My Membership
+            </a>
+
+            <a href="payments.html" class="nav-link">
+                <i class="fas fa-wallet"></i> Payments
+            </a>
+
+            <a href="attendance.html" class="nav-link">
+                <i class="fas fa-calendar-check"></i> Attendance
+            </a>
+
+            <a href="../login.html" class="nav-link">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </a>
+
+        </nav>
+
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <div class="topbar">
+            <h2>Find Trainer</h2>
+            <div class="welcome" id="welcome">Welcome, Member</div>
+        </div>
+
+        <section class="page-heading">
+            <h1>Find Your Trainer</h1>
+            <p>
+                Explore our professional trainers, read their profiles,
+                and choose the trainer who matches your fitness goals.
+            </p>
+        </section>
+
+        <div class="current" id="currentBox"></div>
+
+        <!-- SEARCH AND FILTER -->
+        <section class="filters">
+
+            <input
+                type="text"
+                id="searchInput"
+                placeholder="Search trainer by name..."
+                aria-label="Search trainer by name"
+            >
+
+            <select id="specialtyFilter" aria-label="Filter by specialty">
+                <option value="all">All Specialties</option>
+            </select>
+
+        </section>
+
+        <!-- TRAINER PROFILES -->
+        <section class="trainer-grid" id="trainerGrid"></section>
+
+        <div class="empty-message" id="emptyMessage">
+            No trainers found. Try a different name or choose All Specialties.
+        </div>
+
+    </main>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="../assets/js/data.js"></script>
+<script>
+
+    // DEMO: there is no login yet, so the signed-in member is a fixed demo member.
+    // The backend phase replaces this with the member from the login session.
+    const CURRENT_MEMBER_ID = 'FT-0412';
+
+    const $ = id => document.getElementById(id);
+
+    function initials(name) {
+        return name.split(' ').filter(Boolean).slice(0, 2)
+            .map(w => w[0].toUpperCase()).join('');
+    }
+
+    function currentMember() {
+        return FT.getMembers().find(m => m.id === CURRENT_MEMBER_ID) || null;
+    }
+
+    function showCurrent() {
+        const me = currentMember();
+        const box = $('currentBox');
+
+        if (!me) {
+            $('welcome').textContent = 'Welcome, Member';
+            box.innerHTML = 'We could not find your member account. Ask the reception desk for help.';
+            return;
+        }
+
+        $('welcome').textContent = 'Welcome, ' + me.name.split(' ')[0];
+
+        const trainer = FT.getTrainers().find(t => t.id === me.trainerId);
+        box.innerHTML = trainer
+            ? 'Your trainer: <strong>' + FT.esc(trainer.name) + '</strong> (' + FT.esc(trainer.spec) + ').'
+              + ' You can switch to another trainer below.'
+            : 'You have not chosen a trainer yet. Pick one below.';
+    }
+
+    function filteredTrainers() {
+        const search = $('searchInput').value.toLowerCase().trim();
+        const specialty = $('specialtyFilter').value;
+
+        // Only active trainers can be chosen.
+        return FT.getTrainers().filter(t =>
+            t.active &&
+            t.name.toLowerCase().includes(search) &&
+            (specialty === 'all' || t.spec === specialty)
+        );
+    }
+
+    function displayTrainers() {
+        const data = filteredTrainers();
+        const me = currentMember();
+        const grid = $('trainerGrid');
+
+        showCurrent();
+        grid.innerHTML = '';
+        $('emptyMessage').style.display = data.length === 0 ? 'block' : 'none';
+
+        data.forEach(t => {
+            const mine = !!me && me.trainerId === t.id;
+            const hasOther = !!me && me.trainerId != null && !mine;
+
+            const card = document.createElement('div');
+            card.className = 'trainer-card' + (mine ? ' mine' : '');
+
+            card.innerHTML = `
+                <div class="trainer-header">
+                    <div class="avatar">${FT.esc(initials(t.name))}</div>
+                    <div>
+                        <h3>${FT.esc(t.name)}</h3>
+                        <span class="specialty">${FT.esc(t.spec)}</span>
+                    </div>
+                </div>
+
+                <span class="status">Available</span>
+
+                <p class="description">${FT.esc(t.bio || 'Ask this trainer about their training programs.')}</p>
+
+                <div class="details">
+                    <p><strong>Experience:</strong> ${Number(t.years)} year${Number(t.years) === 1 ? '' : 's'}</p>
+                    <p><strong>Schedule:</strong> ${FT.esc(t.schedule)}</p>
+                </div>
+
+                <button class="choose-btn" ${(mine || !me) ? 'disabled' : ''}
+                    onclick="chooseTrainer(${t.id})">
+                    ${mine ? 'Your trainer' : (hasOther ? 'Switch to this trainer' : 'Choose Trainer')}
+                </button>
+            `;
+
+            grid.appendChild(card);
+        });
+    }
+
+    function chooseTrainer(id) {
+        const members = FT.getMembers();
+        const me = members.find(m => m.id === CURRENT_MEMBER_ID);
+        const trainer = FT.getTrainers().find(t => t.id === id);
+
+        if (!me) return showToast('We could not find your member account.', true);
+        if (!trainer || !trainer.active) {
+            displayTrainers();
+            return showToast('This trainer is no longer available.', true);
+        }
+        if (me.trainerId === id) return;
+
+        const old = FT.getTrainers().find(t => t.id === me.trainerId);
+        const question = old
+            ? 'Switch from ' + old.name + ' to ' + trainer.name + '?'
+            : 'Choose ' + trainer.name + ' as your trainer?';
+
+        if (!confirm(question)) return;
+
+        me.trainerId = id;
+        FT.saveMembers(members);
+
+        displayTrainers();
+        showToast('Done. ' + trainer.name + ' is now your trainer.');
+    }
+
+    let toastTimer;
+    function showToast(message, isError) {
+        const toast = $('toast');
+        toast.textContent = message;
+        toast.className = 'toast' + (isError ? ' error' : '');
+        toast.style.display = 'block';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { toast.style.display = 'none'; }, 3500);
+    }
+
+    // Specialty filter options come from the same list the admin uses.
+    $('specialtyFilter').innerHTML =
+        '<option value="all">All Specialties</option>' +
+        FT.SPECIALTIES.map(s => `<option value="${FT.esc(s)}">${FT.esc(s)}</option>`).join('');
+
+    $('searchInput').addEventListener('input', displayTrainers);
+    $('specialtyFilter').addEventListener('change', displayTrainers);
+
+    // Refresh when the admin changes trainers in another tab.
+    window.addEventListener('storage', displayTrainers);
+
+    displayTrainers();
+
+</script>
+
+</body>
+</html>

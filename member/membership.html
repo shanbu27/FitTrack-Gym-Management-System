@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My membership | FitTrack</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="../assets/css/style.css">
+<style>
+.bar{height:10px;background:var(--line,#292b31);border-radius:10px;overflow:hidden}
+.bar>span{display:block;height:100%;background:#ff6b14;border-radius:10px}
+</style>
+
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><i class="fa-solid fa-dumbbell"></i> FitTrack</div>
+  <nav class="nav">
+    <a href="dashboard.html" data-p="dashboard"><i class="fa-solid fa-gauge"></i> Dashboard</a>
+    <div class="group">Training</div>
+    <a href="find-trainer.html" data-p="find-trainer"><i class="fa-solid fa-magnifying-glass"></i> Find trainer</a>
+    <a href="my-trainer.html" data-p="my-trainer"><i class="fa-solid fa-person-running"></i> My trainer</a>
+    <a href="workouts.html" data-p="workouts"><i class="fa-solid fa-list-check"></i> My workouts</a>
+    <div class="group">Account</div>
+    <a href="membership.html" data-p="membership" class="active"><i class="fa-solid fa-id-card"></i> My membership</a>
+    <a href="payments.html" data-p="payments"><i class="fa-solid fa-money-bill-wave"></i> Payments</a>
+    <a href="attendance.html" data-p="attendance"><i class="fa-solid fa-qrcode"></i> Attendance</a>
+    <a href="../login.html"><i class="fa-solid fa-right-from-bracket"></i> Log out</a>
+  </nav>
+</aside>
+<main class="main">
+<header class="topbar">
+  <div style="display:flex;align-items:center;gap:12px">
+    <button class="btn menu-btn" data-menu aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
+    <div><h1>My membership</h1><div class="sub">Your package, expiry date and membership history</div></div>
+  </div>
+  <div class="user"><div style="text-align:right"><strong id="uName">Member</strong><div class="sub" id="uId"></div></div><div class="avatar" id="uAvatar">M</div></div>
+</header>
+<div id="box"></div>
+
+<script src="../assets/js/data.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+FT.fillUser();
+
+function render() {
+  const me = FT.currentMember(), box = $('box');
+  if (!me) { box.innerHTML = '<section class="card"><p style="color:var(--muted)">We could not find your member account. Ask the reception desk for help.</p></section>'; return; }
+
+  const pkg = FT.PACKAGES.find(p => p.name === me.pkg) || { days: 30, price: 0 };
+  const left = FT.daysLeft(me.expires);
+  const pct = left == null ? 0 : Math.min(100, Math.max(0, Math.round((pkg.days - left) / pkg.days * 100)));
+  const note = me.status === 'pending'
+    ? 'Your registration is waiting for activation. Pay at the reception desk to start your membership.'
+    : (left != null && left < 0
+        ? 'Your membership has expired. Renew at the reception desk to keep training.'
+        : (left != null && left <= 7 ? 'Your membership ends soon. Renew at the reception desk to avoid a gap.' : 'Your membership is in good standing.'));
+
+  const history = FT.getPayments().filter(p => p.memberId === me.id).sort((a, b) => b.date.localeCompare(a.date));
+
+  box.innerHTML =
+    '<section class="card" style="margin-bottom:16px"><div class="card-head"><h2>' + FT.esc(me.pkg) + ' membership</h2>' + FT.statusBadge(me) + '</div>' +
+      '<div class="bar"><span style="width:' + pct + '%"></span></div>' +
+      '<div style="display:flex;justify-content:space-between;color:var(--muted);font-size:14px;margin:8px 0 14px"><span>' + FT.date(me.start) + '</span><span>' + (left == null ? 'Not started' : (left < 0 ? 'Ended' : left + ' days left')) + '</span><span>' + FT.date(me.expires) + '</span></div>' +
+      FT.row('Package', FT.esc(me.pkg)) + FT.row('Price', FT.etb(pkg.price)) + FT.row('Member ID', FT.esc(me.id)) + FT.row('Started', FT.date(me.start)) + FT.row('Expires', FT.date(me.expires)) +
+      '<p style="color:var(--muted);margin-top:14px">' + note + '</p></section>' +
+    '<div class="grid-2">' +
+      '<section class="card"><div class="card-head"><h2>Packages</h2></div><div class="table-wrap"><table><thead><tr><th>Package</th><th>Duration</th><th>Price</th></tr></thead><tbody>' +
+        FT.PACKAGES.map(p => '<tr><td>' + FT.esc(p.name) + (p.name === me.pkg ? ' <span class="badge ok">Yours</span>' : '') + '</td><td>' + p.days + ' days</td><td>' + FT.etb(p.price) + '</td></tr>').join('') + '</tbody></table></div></section>' +
+      '<section class="card"><div class="card-head"><h2>Membership history</h2><a class="btn btn-sm" href="payments.html">Payments</a></div>' +
+        (history.length ? '<div class="table-wrap"><table><thead><tr><th>Date</th><th>Package</th><th>Paid</th></tr></thead><tbody>' +
+          history.map(p => '<tr><td>' + FT.date(p.date) + '</td><td>' + FT.esc(p.pkg) + '</td><td>' + FT.etb(p.amt) + '</td></tr>').join('') + '</tbody></table></div>'
+          : '<p style="color:var(--muted)">No payments recorded yet.</p>') + '</section>' +
+    '</div>';
+}
+
+window.addEventListener('storage', render);
+render();
+</script>
+</main>
+</div>
+<div class="toast" id="toast"></div>
+<script src="../assets/js/app.js"></script>
+</body></html>

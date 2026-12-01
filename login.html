@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in | FitTrack</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<div class="login">
+  <section class="login-art">
+    <h1>Every check-in. Every birr. One place.</h1>
+    <p>FitTrack runs your gym's members, payments and attendance from a single dashboard.</p>
+  </section>
+  <section class="login-form">
+    <form id="loginForm" novalidate>
+      <div class="brand" style="padding-left:0"><i class="fa-solid fa-dumbbell"></i> FitTrack</div>
+      <h2>Sign in</h2>
+      <p style="color:var(--muted)">Choose your role, then enter your details.</p>
+      <div class="role-tabs" id="roles">
+        <button type="button" class="active" data-role="admin">Admin</button>
+        <button type="button" data-role="receptionist">Reception</button>
+        <button type="button" data-role="member">Member</button>
+      </div>
+      <input type="hidden" name="role" id="role" value="admin">
+      <div class="field"><label for="email">Email, member ID or phone</label><input class="input" id="email" name="email" autocomplete="username" required><div class="error">Enter your email, member ID or phone.</div></div>
+      <div class="field"><label for="password">Password</label><input class="input" type="password" id="password" name="password" autocomplete="current-password" required><div class="error">Enter your password.</div></div>
+      <button class="btn btn-primary" id="signBtn" style="width:100%;justify-content:center" type="submit">Sign in</button>
+    </form>
+
+    <form id="pwForm" novalidate style="display:none">
+      <div class="brand" style="padding-left:0"><i class="fa-solid fa-dumbbell"></i> FitTrack</div>
+      <h2>Set a new password</h2>
+      <p style="color:var(--muted);margin-bottom:16px">You signed in with a temporary password. Choose your own to continue.</p>
+      <div class="field"><label for="np1">New password (at least 8 characters)</label><input class="input" type="password" id="np1" autocomplete="new-password" minlength="8" required><div class="error">Enter a new password.</div></div>
+      <div class="field"><label for="np2">Confirm new password</label><input class="input" type="password" id="np2" autocomplete="new-password" required><div class="error">Confirm your new password.</div></div>
+      <button class="btn btn-primary" id="pwBtn" style="width:100%;justify-content:center" type="submit">Save and continue</button>
+    </form>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+<script src="assets/js/app.js"></script>
+<script src="assets/js/api.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const LABEL = { admin: 'Admin', receptionist: 'Reception', member: 'Member' };
+let tempPassword = '';
+
+document.querySelectorAll('#roles button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#roles button').forEach(x => x.classList.remove('active'));
+  b.classList.add('active'); $('role').value = b.dataset.role;
+}));
+
+function go(user) {
+  location.href = user.role === 'member' ? 'member/dashboard.html' : 'admin/dashboard.html';
+}
+
+$('loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!validateForm(e.target)) return;
+  const btn = $('signBtn'), tab = $('role').value;
+  btn.disabled = true;
+  try {
+    const data = await API.login($('email').value.trim(), $('password').value);
+    const user = data.user;
+    if (user.role === 'trainer') {
+      API.clear();
+      return toast('Trainer accounts do not have a sign-in page yet. Ask the administrator.', true);
+    }
+    if (user.role !== tab) {
+      API.clear();
+      return toast('This is not a ' + LABEL[tab] + ' account. Choose the correct role tab.', true);
+    }
+    if (user.must_change_password) {
+      tempPassword = $('password').value;
+      $('loginForm').style.display = 'none';
+      $('pwForm').style.display = '';
+      $('np1').focus();
+      return;
+    }
+    go(user);
+  } catch (err) {
+    toast(err.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$('pwForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!validateForm(e.target)) return;
+  if ($('np1').value !== $('np2').value) return toast('The two passwords do not match.', true);
+  if ($('np1').value.length < 8) return toast('Use at least 8 characters.', true);
+  const btn = $('pwBtn');
+  btn.disabled = true;
+  try {
+    await API.post('/auth/change-password', { current_password: tempPassword, new_password: $('np1').value });
+    go(API.session().user);
+  } catch (err) {
+    toast(err.message, true);
+    btn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

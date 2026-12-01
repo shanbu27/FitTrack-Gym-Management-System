@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attendance | FitTrack</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><i class="fa-solid fa-dumbbell"></i> FitTrack</div>
+  <nav class="nav">
+    <a href="dashboard.html" data-p="dashboard"><i class="fa-solid fa-gauge"></i> Dashboard</a>
+    <a href="receptionists.html" data-p="receptionists"><i class="fa-solid fa-headset"></i> Receptionists</a>
+    <a href="members.html" data-p="members"><i class="fa-solid fa-users"></i> Members</a>
+    <a href="memberships.html" data-p="memberships"><i class="fa-solid fa-id-card"></i> Memberships</a>
+    <a href="attendance.html" data-p="attendance" class="active"><i class="fa-solid fa-qrcode"></i> Attendance</a>
+    <a href="payments.html" data-p="payments"><i class="fa-solid fa-money-bill-wave"></i> Payments</a>
+    <div class="group">Training</div>
+    <a href="trainers.html" data-p="trainers"><i class="fa-solid fa-person-running"></i> Trainers</a>
+    <a href="workouts.html" data-p="workouts"><i class="fa-solid fa-list-check"></i> Workouts</a>
+    <div class="group">System</div>
+    <a href="reports.html" data-p="reports"><i class="fa-solid fa-chart-column"></i> Reports</a>
+    <a href="settings.html" data-p="settings"><i class="fa-solid fa-gear"></i> Settings</a>
+    <a href="../login.html"><i class="fa-solid fa-right-from-bracket"></i> Log out</a>
+  </nav>
+</aside>
+<main class="main">
+<header class="topbar">
+  <div style="display:flex;align-items:center;gap:12px">
+    <button class="btn menu-btn" data-menu aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
+    <div><h1>Attendance</h1><div class="sub">Scan QR codes and verify membership at the door</div></div>
+  </div>
+  <div class="user"><div style="text-align:right"><strong>Administrator</strong><div class="sub">admin@fittrack.local</div></div><div class="avatar">A</div></div>
+</header>
+<style>
+.scan-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+#reader{width:100%;min-height:260px;background:var(--bg);border:1px dashed var(--line);border-radius:var(--r);display:grid;place-items:center;color:var(--muted);text-align:center;overflow:hidden}
+.result{min-height:260px;border-radius:var(--r);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:var(--panel-2);border:1px solid var(--line)}
+.result i{font-size:64px;margin-bottom:12px}
+.result h2{font-size:38px}
+.result.ok{background:rgba(34,197,94,.14);border-color:var(--ok)} .result.ok i,.result.ok h2{color:var(--ok)}
+.result.bad{background:rgba(239,68,68,.14);border-color:var(--bad)} .result.bad i,.result.bad h2{color:var(--bad)}
+.result.dup{background:rgba(245,179,1,.14);border-color:var(--warn)} .result.dup i,.result.dup h2{color:var(--warn)}
+.result p{color:var(--text);margin-top:4px}
+.manual{display:flex;gap:10px}
+.found{margin-top:10px;display:grid;gap:8px}
+.found button{text-align:left;justify-content:space-between;width:100%}
+@media(max-width:900px){.scan-grid{grid-template-columns:1fr}}
+</style>
+
+<div class="scan-grid">
+  <section class="card">
+    <div class="card-head"><h2>Scan member QR</h2><button class="btn btn-sm" id="camBtn"><i class="fa-solid fa-camera"></i> Start camera</button></div>
+    <div id="reader"><span>Camera is off. Start the camera, or use a USB scanner<br>with the code field below.</span></div>
+    <div class="field" style="margin-top:14px;margin-bottom:0">
+      <label for="scanInput">QR scanner or member code</label>
+      <div class="manual"><input class="input" id="scanInput" placeholder="Scan or type a code, then press Enter" autofocus><button class="btn btn-primary" id="checkBtn">Verify</button></div>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>Result</h2></div>
+    <div class="result" id="result"><i class="fa-solid fa-qrcode" style="color:var(--muted)"></i><p style="color:var(--muted)">Waiting for a scan.</p></div>
+  </section>
+</div>
+
+<div class="grid-2">
+  <section class="card">
+    <div class="card-head"><h2>Today's check-ins</h2><span class="badge ok" id="count">0 today</span></div>
+    <div class="table-wrap"><table id="dataTable">
+      <thead><tr><th>Time</th><th>Member ID</th><th>Name</th><th>Package</th></tr></thead>
+      <tbody id="log"><tr id="emptyRow"><td colspan="4" style="text-align:center;color:var(--muted)">No check-ins yet today. Scan a QR code to record the first one.</td></tr></tbody>
+    </table></div>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>Find member manually</h2></div>
+    <input class="input" id="manualSearch" placeholder="Name, phone or member ID" aria-label="Search members">
+    <div class="found" id="found"></div>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+// DEMO DATA: replaced by a server lookup (PHP/MySQL) in the backend phase.
+const members=[
+ {id:'FT-0412',name:'Hana Tesfaye',phone:'0911234567',pkg:'Monthly',expires:'2026-12-27'},
+ {id:'FT-0398',name:'Yonas Girma',phone:'0922111908',pkg:'Monthly',expires:'2026-11-12'},
+ {id:'FT-0387',name:'Meron Haile',phone:'0933450221',pkg:'Yearly',expires:'2027-08-03'}];
+const today=new Date().toISOString().slice(0,10), checked=new Set();
+const res=document.getElementById('result'), input=document.getElementById('scanInput');
+
+function show(cls,icon,title,lines){
+  res.className='result '+cls;
+  res.innerHTML=`<i class="fa-solid ${icon}"></i><h2>${title}</h2>`+lines.map(l=>`<p>${l}</p>`).join('');
+}
+function verify(code){
+  code=code.trim(); if(!code) return;
+  const m=members.find(x=>x.id.toLowerCase()===code.toLowerCase());
+  if(!m) return show('bad','fa-circle-xmark','Not recognised',['No member matches this code.','Search by name instead.']);
+  if(m.expires<today) return show('bad','fa-circle-xmark','Entry denied',[`<strong>${m.name}</strong> (${m.id})`,`Membership expired on ${m.expires}.`,'Renew at the payments desk.']);
+  if(checked.has(m.id)) return show('dup','fa-triangle-exclamation','Already checked in',[`<strong>${m.name}</strong> (${m.id})`,'This member is already inside today.']);
+  checked.add(m.id);
+  show('ok','fa-circle-check','Entry approved',[`<strong>${m.name}</strong> (${m.id})`,`${m.pkg} · valid until ${m.expires}`]);
+  const log=document.getElementById('log'); document.getElementById('emptyRow')?.remove();
+  const tr=document.createElement('tr');
+  tr.innerHTML=`<td>${new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</td><td>${m.id}</td><td>${m.name}</td><td>${m.pkg}</td>`;
+  log.prepend(tr);
+  document.getElementById('count').textContent=checked.size+' today';
+  toast('Check-in recorded');
+}
+document.getElementById('checkBtn').onclick=()=>{verify(input.value);input.value='';input.focus();};
+input.addEventListener('keydown',e=>{if(e.key==='Enter'){verify(input.value);input.value='';}});
+
+// camera scanner
+let scanner=null;
+document.getElementById('camBtn').onclick=async function(){
+  if(scanner){await scanner.stop();scanner=null;this.innerHTML='<i class="fa-solid fa-camera"></i> Start camera';return;}
+  try{
+    scanner=new Html5Qrcode('reader');
+    await scanner.start({facingMode:'environment'},{fps:10,qrbox:220},t=>verify(t));
+    this.innerHTML='<i class="fa-solid fa-stop"></i> Stop camera';
+  }catch(err){scanner=null;toast('Camera not available. Allow access or use the code field.',true);}
+};
+
+// manual lookup
+document.getElementById('manualSearch').addEventListener('input',e=>{
+  const q=e.target.value.toLowerCase().trim(), box=document.getElementById('found');
+  box.innerHTML='';
+  if(!q) return;
+  const hits=members.filter(m=>(m.name+m.id+m.phone).toLowerCase().includes(q));
+  if(!hits.length){box.innerHTML='<p style="color:var(--muted)">No member found.</p>';return;}
+  hits.forEach(m=>{const b=document.createElement('button');b.className='btn';
+    b.innerHTML=`<span>${m.name} <small style="color:var(--muted)">${m.id}</small></span><span>Check in</span>`;
+    b.onclick=()=>verify(m.id); box.appendChild(b);});
+});
+</script>
+</main>
+</div>
+<div class="toast" id="toast"></div>
+<script src="../assets/js/app.js"></script>
+</body></html>

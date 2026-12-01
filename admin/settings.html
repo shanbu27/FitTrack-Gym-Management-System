@@ -1,0 +1,390 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings | FitTrack</title>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="../assets/css/style.css">
+
+<style>
+.settings-layout {
+  display:grid;
+  grid-template-columns:220px 1fr;
+  gap:20px;
+}
+.settings-menu {
+  display:grid;
+  gap:8px;
+  align-content:start;
+}
+.settings-menu button {
+  text-align:left;
+  justify-content:flex-start;
+}
+.settings-menu button.active {
+  background:rgba(255,107,20,.15);
+  color:#ff6b14;
+  border-color:#ff6b14;
+}
+.settings-section {
+  display:none;
+}
+.settings-section.active {
+  display:block;
+}
+.settings-section + .settings-section {
+  margin-top:20px;
+}
+.settings-content {
+  display:grid;
+  gap:20px;
+}
+.toggle-row {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:15px;
+  padding:15px 0;
+  border-bottom:1px solid var(--border,#292b31);
+}
+.toggle-row:last-child {
+  border-bottom:0;
+}
+.toggle-row input[type=checkbox] {
+  width:19px;
+  height:19px;
+  accent-color:#ff6b14;
+}
+@media(max-width:750px) {
+  .settings-layout {
+    grid-template-columns:1fr;
+  }
+  .settings-menu {
+    grid-template-columns:repeat(2,1fr);
+  }
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><i class="fa-solid fa-dumbbell"></i> FitTrack</div>
+
+  <nav class="nav">
+    <a href="dashboard.html" data-p="dashboard"><i class="fa-solid fa-gauge"></i> Dashboard</a>
+    <a href="receptionists.html" data-p="receptionists"><i class="fa-solid fa-headset"></i> Receptionists</a>
+    <a href="members.html" data-p="members"><i class="fa-solid fa-users"></i> Members</a>
+    <a href="memberships.html" data-p="memberships"><i class="fa-solid fa-id-card"></i> Memberships</a>
+    <a href="attendance.html" data-p="attendance"><i class="fa-solid fa-qrcode"></i> Attendance</a>
+    <a href="payments.html" data-p="payments"><i class="fa-solid fa-money-bill-wave"></i> Payments</a>
+
+    <div class="group">Training</div>
+    <a href="trainers.html" data-p="trainers"><i class="fa-solid fa-person-running"></i> Trainers</a>
+    <a href="workouts.html" data-p="workouts"><i class="fa-solid fa-list-check"></i> Workouts</a>
+
+    <div class="group">System</div>
+    <a href="reports.html" data-p="reports"><i class="fa-solid fa-chart-column"></i> Reports</a>
+    <a href="settings.html" data-p="settings" class="active"><i class="fa-solid fa-gear"></i> Settings</a>
+    <a href="../login.html"><i class="fa-solid fa-right-from-bracket"></i> Log out</a>
+  </nav>
+</aside>
+
+<!-- MAIN CONTENT -->
+<main class="main">
+
+<header class="topbar">
+  <div style="display:flex;align-items:center;gap:12px">
+    <button class="btn menu-btn" data-menu aria-label="Menu">
+      <i class="fa-solid fa-bars"></i>
+    </button>
+    <div>
+      <h1>Settings</h1>
+      <div class="sub">Manage gym information and system preferences</div>
+    </div>
+  </div>
+
+  <div class="user">
+    <div style="text-align:right">
+      <strong>Administrator</strong>
+      <div class="sub">admin@fittrack.local</div>
+    </div>
+    <div class="avatar">A</div>
+  </div>
+</header>
+
+<div class="settings-layout">
+
+<!-- SETTINGS NAVIGATION -->
+<div class="card settings-menu">
+
+  <button class="btn active" data-tab="gym">
+    <i class="fa-solid fa-building"></i> Gym Information
+  </button>
+
+  <button class="btn" data-tab="profile">
+    <i class="fa-solid fa-user"></i> Admin Profile
+  </button>
+
+  <button class="btn" data-tab="security">
+    <i class="fa-solid fa-shield-halved"></i> Security
+  </button>
+
+  <button class="btn" data-tab="preferences">
+    <i class="fa-solid fa-sliders"></i> Preferences
+  </button>
+
+</div>
+
+<!-- SETTINGS CONTENT -->
+<div class="settings-content">
+
+<!-- GYM INFORMATION -->
+<section class="card settings-section active" id="gym">
+
+  <div class="card-head">
+    <div>
+      <h2>Gym Information</h2>
+      <div class="sub">Manage your gym's basic information</div>
+    </div>
+  </div>
+
+  <form id="gymForm">
+
+    <div class="field">
+      <label for="gymName">Gym Name</label>
+      <input class="input" id="gymName" value="FitTrack Gym" required>
+    </div>
+
+    <div class="form-row">
+      <div class="field">
+        <label for="gymPhone">Phone Number</label>
+        <input class="input" id="gymPhone" value="0911 000 000" required>
+      </div>
+
+      <div class="field">
+        <label for="gymEmail">Email Address</label>
+        <input class="input" id="gymEmail" type="email" value="info@fittrack.local" required>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="gymAddress">Gym Address</label>
+      <input class="input" id="gymAddress" value="Wolkite, Ethiopia" required>
+    </div>
+
+    <div style="display:flex;justify-content:flex-end">
+      <button class="btn btn-primary" type="submit">
+        <i class="fa-solid fa-floppy-disk"></i> Save Information
+      </button>
+    </div>
+
+  </form>
+</section>
+
+<!-- ADMIN PROFILE -->
+<section class="card settings-section" id="profile">
+
+  <div class="card-head">
+    <div>
+      <h2>Administrator Profile</h2>
+      <div class="sub">Manage administrator account details</div>
+    </div>
+  </div>
+
+  <form id="profileForm">
+
+    <div class="field">
+      <label for="adminName">Full Name</label>
+      <input class="input" id="adminName" value="Administrator" required>
+    </div>
+
+    <div class="field">
+      <label for="adminEmail">Email Address</label>
+      <input class="input" id="adminEmail" type="email" value="admin@fittrack.local" required>
+    </div>
+
+    <div class="field">
+      <label for="adminPhone">Phone Number</label>
+      <input class="input" id="adminPhone" type="tel" placeholder="Enter phone number">
+    </div>
+
+    <div style="display:flex;justify-content:flex-end">
+      <button class="btn btn-primary" type="submit">
+        <i class="fa-solid fa-floppy-disk"></i> Update Profile
+      </button>
+    </div>
+
+  </form>
+</section>
+
+<!-- SECURITY -->
+<section class="card settings-section" id="security">
+
+  <div class="card-head">
+    <div>
+      <h2>Security Settings</h2>
+      <div class="sub">Change your administrator password</div>
+    </div>
+  </div>
+
+  <form id="passwordForm">
+
+    <div class="field">
+      <label for="currentPassword">Current Password</label>
+      <input class="input" id="currentPassword" type="password" required>
+    </div>
+
+    <div class="field">
+      <label for="newPassword">New Password</label>
+      <input class="input" id="newPassword" type="password" minlength="8" required>
+    </div>
+
+    <div class="field">
+      <label for="confirmPassword">Confirm New Password</label>
+      <input class="input" id="confirmPassword" type="password" minlength="8" required>
+    </div>
+
+    <div style="display:flex;justify-content:flex-end">
+      <button class="btn btn-primary" type="submit">
+        <i class="fa-solid fa-lock"></i> Change Password
+      </button>
+    </div>
+
+  </form>
+
+</section>
+
+<!-- PREFERENCES -->
+<section class="card settings-section" id="preferences">
+
+  <div class="card-head">
+    <div>
+      <h2>System Preferences</h2>
+      <div class="sub">Configure system behavior and notifications</div>
+    </div>
+  </div>
+
+  <form id="preferencesForm">
+
+    <div class="field">
+      <label for="currency">Currency</label>
+      <select class="input" id="currency">
+        <option value="ETB">Ethiopian Birr (ETB)</option>
+        <option value="USD">US Dollar (USD)</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="language">Language</label>
+      <select class="input" id="language">
+        <option value="English">English</option>
+        <option value="Amharic">Amharic</option>
+      </select>
+    </div>
+
+    <div class="toggle-row">
+      <div>
+        <strong>Email Notifications</strong>
+        <div class="sub">Receive system notification emails</div>
+      </div>
+      <input type="checkbox" id="emailNotifications" checked>
+    </div>
+
+    <div class="toggle-row">
+      <div>
+        <strong>Payment Notifications</strong>
+        <div class="sub">Receive payment update notifications</div>
+      </div>
+      <input type="checkbox" id="paymentNotifications" checked>
+    </div>
+
+    <div style="display:flex;justify-content:flex-end;margin-top:18px">
+      <button class="btn btn-primary" type="submit">
+        <i class="fa-solid fa-floppy-disk"></i> Save Preferences
+      </button>
+    </div>
+
+  </form>
+</section>
+
+</div>
+</div>
+
+</main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="../assets/js/app.js"></script>
+
+<script>
+
+// SETTINGS TAB NAVIGATION
+
+document.querySelectorAll('[data-tab]').forEach(button => {
+
+  button.addEventListener('click', () => {
+
+    document.querySelectorAll('[data-tab]').forEach(b =>
+      b.classList.remove('active')
+    );
+
+    document.querySelectorAll('.settings-section').forEach(s =>
+      s.classList.remove('active')
+    );
+
+    button.classList.add('active');
+
+    document.getElementById(button.dataset.tab)
+      .classList.add('active');
+
+  });
+
+});
+
+// SAVE GYM INFORMATION
+document.getElementById('gymForm').onsubmit = e => {
+  e.preventDefault();
+  toast('Gym information saved');
+};
+
+// SAVE ADMIN PROFILE
+document.getElementById('profileForm').onsubmit = e => {
+  e.preventDefault();
+  toast('Profile updated successfully');
+};
+
+// CHANGE PASSWORD
+document.getElementById('passwordForm').onsubmit = e => {
+
+  e.preventDefault();
+
+  const newPassword = document.getElementById('newPassword').value;
+  const confirmPassword = document.getElementById('confirmPassword').value;
+
+  if (newPassword !== confirmPassword) {
+    return toast('Passwords do not match', true);
+  }
+
+  toast('Password form validated. Backend authentication is required to change the password.');
+
+  e.target.reset();
+};
+
+// SAVE PREFERENCES
+document.getElementById('preferencesForm').onsubmit = e => {
+  e.preventDefault();
+  toast('Preferences saved');
+};
+
+</script>
+
+</body>
+</html>

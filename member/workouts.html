@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My workouts | FitTrack</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="../assets/css/style.css">
+<style>
+.w-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}
+</style>
+
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><i class="fa-solid fa-dumbbell"></i> FitTrack</div>
+  <nav class="nav">
+    <a href="dashboard.html" data-p="dashboard"><i class="fa-solid fa-gauge"></i> Dashboard</a>
+    <div class="group">Training</div>
+    <a href="find-trainer.html" data-p="find-trainer"><i class="fa-solid fa-magnifying-glass"></i> Find trainer</a>
+    <a href="my-trainer.html" data-p="my-trainer"><i class="fa-solid fa-person-running"></i> My trainer</a>
+    <a href="workouts.html" data-p="workouts" class="active"><i class="fa-solid fa-list-check"></i> My workouts</a>
+    <div class="group">Account</div>
+    <a href="membership.html" data-p="membership"><i class="fa-solid fa-id-card"></i> My membership</a>
+    <a href="payments.html" data-p="payments"><i class="fa-solid fa-money-bill-wave"></i> Payments</a>
+    <a href="attendance.html" data-p="attendance"><i class="fa-solid fa-qrcode"></i> Attendance</a>
+    <a href="../login.html"><i class="fa-solid fa-right-from-bracket"></i> Log out</a>
+  </nav>
+</aside>
+<main class="main">
+<header class="topbar">
+  <div style="display:flex;align-items:center;gap:12px">
+    <button class="btn menu-btn" data-menu aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
+    <div><h1>My workouts</h1><div class="sub">Workout plans assigned to you</div></div>
+  </div>
+  <div class="user"><div style="text-align:right"><strong id="uName">Member</strong><div class="sub" id="uId"></div></div><div class="avatar" id="uAvatar">M</div></div>
+</header>
+<section class="card" style="margin-bottom:16px">
+  <div class="toolbar">
+    <input class="input" id="wSearch" placeholder="Search by workout name" aria-label="Search workouts">
+    <select class="input" id="wCategory" style="max-width:200px" aria-label="Filter by category">
+      <option value="">All categories</option><option>Strength</option><option>Cardio</option><option>Weight Loss</option><option>Boxing</option><option>Flexibility</option>
+    </select>
+  </div>
+</section>
+<div class="w-grid" id="wGrid"></div>
+<section class="card" id="wEmpty" style="display:none;text-align:center;padding:32px 20px;color:var(--muted)"></section>
+
+<script src="../assets/js/data.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+FT.fillUser();
+
+function render() {
+  const me = FT.currentMember();
+  if (!me) { $('wGrid').innerHTML = ''; $('wEmpty').style.display = 'block'; $('wEmpty').textContent = 'We could not find your member account. Ask the reception desk for help.'; return; }
+
+  const all = FT.getWorkouts().filter(w => w.members.includes(me.id));
+  const q = $('wSearch').value.toLowerCase().trim(), cat = $('wCategory').value;
+  const list = all.filter(w => w.name.toLowerCase().includes(q) && (!cat || w.category === cat));
+
+  $('wGrid').innerHTML = list.map(w =>
+    '<article class="card"><div class="card-head"><h2>' + FT.esc(w.name) + '</h2><span class="badge ' + (w.level === 'Beginner' ? 'ok' : 'warn') + '">' + FT.esc(w.level) + '</span></div>' +
+    '<p style="color:var(--muted);line-height:1.6;margin-bottom:12px">' + FT.esc(w.description) + '</p>' +
+    FT.row('Category', FT.esc(w.category)) + FT.row('Duration', w.duration + ' weeks') + FT.row('Trainer', FT.esc(w.trainer)) + '</article>').join('');
+
+  const empty = $('wEmpty');
+  if (list.length) { empty.style.display = 'none'; return; }
+  empty.style.display = 'block';
+  empty.innerHTML = all.length
+    ? 'No workouts match your search. Try a different name or clear the filter.'
+    : 'You have no workout plan yet. ' + (me.trainerId == null
+        ? 'Choose a trainer and they will build one for you. <br><a class="btn btn-primary" style="margin-top:14px" href="find-trainer.html">Find a trainer</a>'
+        : 'Your trainer will add one for you.');
+}
+
+$('wSearch').addEventListener('input', render);
+$('wCategory').addEventListener('change', render);
+window.addEventListener('storage', render);
+render();
+</script>
+</main>
+</div>
+<div class="toast" id="toast"></div>
+<script src="../assets/js/app.js"></script>
+</body></html>
