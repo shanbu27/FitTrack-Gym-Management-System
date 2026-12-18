@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Profile | FitTrack</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><i class="fa-solid fa-dumbbell"></i> FitTrack</div>
+  <nav class="nav">
+    <a href="dashboard.html"><i class="fa-solid fa-gauge"></i> Dashboard</a>
+    <a href="members.html"><i class="fa-solid fa-users"></i> Members</a>
+    <a href="members.html#register"><i class="fa-solid fa-user-plus"></i> Register Member</a>
+    <a href="memberships.html"><i class="fa-solid fa-id-card"></i> Memberships</a>
+    <a href="payments.html"><i class="fa-solid fa-money-bill-wave"></i> Payments</a>
+    <div class="group">Front Desk</div>
+    <a href="attendance.html"><i class="fa-solid fa-qrcode"></i> QR Check-in</a>
+    <a href="attendance-history.html"><i class="fa-solid fa-clipboard-list"></i> Attendance</a>
+    <div class="group">Account</div>
+    <a href="profile.html" class="active"><i class="fa-solid fa-user"></i> My Profile</a>
+    <a href="../login.html" onclick="API.clear()"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+  </nav>
+</aside>
+<main class="main">
+<header class="topbar">
+  <div style="display:flex;align-items:center;gap:12px">
+    <button class="btn menu-btn" data-menu aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
+    <div><h1>My Profile</h1><div class="sub">Manage your personal details and password</div></div>
+  </div>
+  <div class="user"><div style="text-align:right"><strong id="uName">Receptionist</strong><div class="sub" id="uId"></div></div><div class="avatar" id="uAvatar">R</div></div>
+</header>
+
+<div class="grid-2">
+  <section class="card">
+    <div class="card-head"><h2>Personal information</h2><span class="badge ok" id="roleBadge">Receptionist</span></div>
+    <form id="profileForm">
+      <div class="field"><label for="pName">Full name</label><input class="input" id="pName" minlength="2" required></div>
+      <div class="field"><label for="pEmail">Email</label><input class="input" id="pEmail" disabled></div>
+      <div class="field"><label for="pPhone">Phone number</label><input class="input" id="pPhone" type="tel" minlength="7"></div>
+      <div class="field"><label for="pShift">Assigned shift</label><input class="input" id="pShift" disabled></div>
+      <div style="display:flex;justify-content:flex-end">
+        <button class="btn btn-primary" type="submit" id="saveProfile"><i class="fa-solid fa-floppy-disk"></i> Save profile</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Change password</h2></div>
+    <form id="pwForm">
+      <div class="field"><label for="curPw">Current password</label><input class="input" id="curPw" type="password" required></div>
+      <div class="field"><label for="newPw">New password (min 8 chars)</label><input class="input" id="newPw" type="password" minlength="8" required></div>
+      <div class="field"><label for="confPw">Confirm new password</label><input class="input" id="confPw" type="password" minlength="8" required></div>
+      <div style="display:flex;justify-content:flex-end">
+        <button class="btn btn-primary" type="submit" id="savePw"><i class="fa-solid fa-lock"></i> Update password</button>
+      </div>
+    </form>
+  </section>
+</div>
+</main>
+</div>
+<div class="toast" id="toast"></div>
+<script src="../assets/js/app.js"></script>
+<script src="../assets/js/api.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+
+async function load() {
+  try {
+    const u = await API.get('/auth/me');
+    $('pName').value = u.name || '';
+    $('pEmail').value = u.email || '';
+    $('pPhone').value = u.phone || '';
+    $('pShift').value = u.shift || 'Not assigned';
+    $('roleBadge').textContent = u.role.charAt(0).toUpperCase() + u.role.slice(1);
+  } catch (err) { toast(err.message, true); }
+}
+
+$('profileForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('saveProfile').disabled = true;
+  try {
+    const updated = await API.put('/auth/me', {
+      name: $('pName').value.trim(),
+      phone: $('pPhone').value.trim() || null
+    });
+    const s = API.session();
+    if (s) { s.user = updated; API.save(s); API.fillUser(); }
+    toast('Profile updated');
+  } catch (err) { toast(err.message, true); }
+  finally { $('saveProfile').disabled = false; }
+});
+
+$('pwForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if ($('newPw').value !== $('confPw').value) return toast('New passwords do not match', true);
+  $('savePw').disabled = true;
+  try {
+    await API.post('/auth/change-password', {
+      current_password: $('curPw').value,
+      new_password: $('newPw').value
+    });
+    e.target.reset();
+    toast('Password updated');
+  } catch (err) { toast(err.message, true); }
+  finally { $('savePw').disabled = false; }
+});
+
+if (API.guard(['receptionist', 'admin'])) { API.fillUser(); load(); }
+</script>
+</body></html>

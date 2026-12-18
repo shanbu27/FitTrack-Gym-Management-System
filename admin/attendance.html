@@ -33,7 +33,7 @@
     <button class="btn menu-btn" data-menu aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
     <div><h1>Attendance</h1><div class="sub">Scan QR codes and verify membership at the door</div></div>
   </div>
-  <div class="user"><div style="text-align:right"><strong>Administrator</strong><div class="sub">admin@fittrack.local</div></div><div class="avatar">A</div></div>
+  <div class="user"><div style="text-align:right"><strong id="uName">Administrator</strong><div class="sub" id="uId"></div></div><div class="avatar" id="uAvatar">A</div></div>
 </header>
 <style>
 .scan-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
@@ -71,7 +71,7 @@
     <div class="card-head"><h2>Today's check-ins</h2><span class="badge ok" id="count">0 today</span></div>
     <div class="table-wrap"><table id="dataTable">
       <thead><tr><th>Time</th><th>Member ID</th><th>Name</th><th>Package</th></tr></thead>
-      <tbody id="log"><tr id="emptyRow"><td colspan="4" style="text-align:center;color:var(--muted)">No check-ins yet today. Scan a QR code to record the first one.</td></tr></tbody>
+      <tbody id="log"><tr><td colspan="4" style="text-align:center;color:var(--muted)">Loading...</td></tr></tbody>
     </table></div>
   </section>
   <section class="card">
@@ -81,63 +81,107 @@
   </section>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-<script>
-// DEMO DATA: replaced by a server lookup (PHP/MySQL) in the backend phase.
-const members=[
- {id:'FT-0412',name:'Hana Tesfaye',phone:'0911234567',pkg:'Monthly',expires:'2026-12-27'},
- {id:'FT-0398',name:'Yonas Girma',phone:'0922111908',pkg:'Monthly',expires:'2026-11-12'},
- {id:'FT-0387',name:'Meron Haile',phone:'0933450221',pkg:'Yearly',expires:'2027-08-03'}];
-const today=new Date().toISOString().slice(0,10), checked=new Set();
-const res=document.getElementById('result'), input=document.getElementById('scanInput');
-
-function show(cls,icon,title,lines){
-  res.className='result '+cls;
-  res.innerHTML=`<i class="fa-solid ${icon}"></i><h2>${title}</h2>`+lines.map(l=>`<p>${l}</p>`).join('');
-}
-function verify(code){
-  code=code.trim(); if(!code) return;
-  const m=members.find(x=>x.id.toLowerCase()===code.toLowerCase());
-  if(!m) return show('bad','fa-circle-xmark','Not recognised',['No member matches this code.','Search by name instead.']);
-  if(m.expires<today) return show('bad','fa-circle-xmark','Entry denied',[`<strong>${m.name}</strong> (${m.id})`,`Membership expired on ${m.expires}.`,'Renew at the payments desk.']);
-  if(checked.has(m.id)) return show('dup','fa-triangle-exclamation','Already checked in',[`<strong>${m.name}</strong> (${m.id})`,'This member is already inside today.']);
-  checked.add(m.id);
-  show('ok','fa-circle-check','Entry approved',[`<strong>${m.name}</strong> (${m.id})`,`${m.pkg} · valid until ${m.expires}`]);
-  const log=document.getElementById('log'); document.getElementById('emptyRow')?.remove();
-  const tr=document.createElement('tr');
-  tr.innerHTML=`<td>${new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</td><td>${m.id}</td><td>${m.name}</td><td>${m.pkg}</td>`;
-  log.prepend(tr);
-  document.getElementById('count').textContent=checked.size+' today';
-  toast('Check-in recorded');
-}
-document.getElementById('checkBtn').onclick=()=>{verify(input.value);input.value='';input.focus();};
-input.addEventListener('keydown',e=>{if(e.key==='Enter'){verify(input.value);input.value='';}});
-
-// camera scanner
-let scanner=null;
-document.getElementById('camBtn').onclick=async function(){
-  if(scanner){await scanner.stop();scanner=null;this.innerHTML='<i class="fa-solid fa-camera"></i> Start camera';return;}
-  try{
-    scanner=new Html5Qrcode('reader');
-    await scanner.start({facingMode:'environment'},{fps:10,qrbox:220},t=>verify(t));
-    this.innerHTML='<i class="fa-solid fa-stop"></i> Stop camera';
-  }catch(err){scanner=null;toast('Camera not available. Allow access or use the code field.',true);}
-};
-
-// manual lookup
-document.getElementById('manualSearch').addEventListener('input',e=>{
-  const q=e.target.value.toLowerCase().trim(), box=document.getElementById('found');
-  box.innerHTML='';
-  if(!q) return;
-  const hits=members.filter(m=>(m.name+m.id+m.phone).toLowerCase().includes(q));
-  if(!hits.length){box.innerHTML='<p style="color:var(--muted)">No member found.</p>';return;}
-  hits.forEach(m=>{const b=document.createElement('button');b.className='btn';
-    b.innerHTML=`<span>${m.name} <small style="color:var(--muted)">${m.id}</small></span><span>Check in</span>`;
-    b.onclick=()=>verify(m.id); box.appendChild(b);});
-});
-</script>
 </main>
 </div>
 <div class="toast" id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script src="../assets/js/app.js"></script>
+<script src="../assets/js/api.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = API.esc;
+const fmtDate = s => s ? new Date(s + 'T00:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '-';
+const res = $('result'), input = $('scanInput');
+let members = [], busy = false, lastCode = '', lastAt = 0;
+
+function show(cls, icon, title, lines) {
+  res.className = 'result ' + cls;
+  res.innerHTML = `<i class="fa-solid ${icon}"></i><h2>${esc(title)}</h2>` + lines.map(l => `<p>${l}</p>`).join('');
+}
+
+async function loadToday() {
+  try {
+    const rows = await API.get('/attendance/today');
+    $('count').textContent = rows.length + ' today';
+    $('log').innerHTML = rows.length
+      ? rows.map(a => `<tr><td>${esc(a.time)}</td><td>${esc(a.member_id)}</td><td>${esc(a.name)}</td><td>${esc(a.pkg || '-')}</td></tr>`).join('')
+      : '<tr><td colspan="4" style="text-align:center;color:var(--muted)">No check-ins yet today. Scan a QR code to record the first one.</td></tr>';
+  } catch (err) {
+    $('log').innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--bad)">${esc(err.message)}</td></tr>`;
+  }
+}
+
+// The SERVER decides whether entry is allowed. This page only shows the answer.
+async function verify(code) {
+  code = code.trim();
+  if (!code || busy) return;
+  busy = true;
+  try {
+    const r = await API.post('/attendance/check-in', { code });
+    const m = r.member;
+    if (r.result === 'unknown') {
+      show('bad', 'fa-circle-xmark', 'Not recognised', ['No member matches this code.', 'Search by name instead.']);
+    } else if (r.result === 'denied') {
+      const who = `<strong>${esc(m.name)}</strong> (${esc(m.id)})`;
+      if (r.reason === 'expired') show('bad', 'fa-circle-xmark', 'Entry denied', [who, 'Membership expired on ' + esc(fmtDate(m.expires)) + '.', 'Renew at the payments desk.']);
+      else if (r.reason === 'pending') show('bad', 'fa-circle-xmark', 'Entry denied', [who, 'Registration is waiting for activation.', 'Activate it after payment.']);
+      else show('bad', 'fa-circle-xmark', 'Entry denied', [who, 'This account is deactivated.', 'Ask the administrator.']);
+    } else if (r.result === 'duplicate') {
+      show('dup', 'fa-triangle-exclamation', 'Already checked in', [`<strong>${esc(m.name)}</strong> (${esc(m.id)})`, 'This member is already inside today.']);
+    } else if (r.result === 'ok') {
+      show('ok', 'fa-circle-check', 'Entry approved', [`<strong>${esc(m.name)}</strong> (${esc(m.id)})`, `${esc(m.pkg)} · valid until ${esc(fmtDate(m.expires))}`]);
+      toast('Check-in recorded');
+      await loadToday();
+    }
+  } catch (err) {
+    show('bad', 'fa-circle-xmark', 'Could not check in', [esc(err.message)]);
+  } finally {
+    busy = false;
+  }
+}
+
+// The camera reports the same QR many times a second: ignore repeats of one code for 4 seconds.
+function onScan(text) {
+  const now = Date.now();
+  if (text === lastCode && now - lastAt < 4000) return;
+  lastCode = text; lastAt = now;
+  verify(text);
+}
+
+$('checkBtn').onclick = () => { verify(input.value); input.value = ''; input.focus(); };
+input.addEventListener('keydown', e => { if (e.key === 'Enter') { verify(input.value); input.value = ''; } });
+
+// camera scanner
+let scanner = null;
+$('camBtn').onclick = async function () {
+  if (scanner) { await scanner.stop(); scanner = null; this.innerHTML = '<i class="fa-solid fa-camera"></i> Start camera'; return; }
+  try {
+    scanner = new Html5Qrcode('reader');
+    await scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: 220 }, t => onScan(t));
+    this.innerHTML = '<i class="fa-solid fa-stop"></i> Stop camera';
+  } catch (err) { scanner = null; toast('Camera not available. Allow access or use the code field.', true); }
+};
+
+// manual lookup
+$('manualSearch').addEventListener('input', e => {
+  const q = e.target.value.toLowerCase().trim(), box = $('found');
+  box.innerHTML = '';
+  if (!q) return;
+  const hits = members.filter(m => (m.name + m.id + m.phone).toLowerCase().includes(q)).slice(0, 8);
+  if (!hits.length) { box.innerHTML = '<p style="color:var(--muted)">No member found.</p>'; return; }
+  hits.forEach(m => {
+    const b = document.createElement('button');
+    b.className = 'btn';
+    b.innerHTML = `<span>${esc(m.name)} <small style="color:var(--muted)">${esc(m.id)}</small></span><span>Check in</span>`;
+    b.onclick = () => verify(m.id);
+    box.appendChild(b);
+  });
+});
+
+async function init() {
+  try { members = await API.get('/members'); } catch (err) { toast(err.message, true); }
+  loadToday();
+}
+if (API.guard(['admin', 'receptionist'])) { API.fillUser(); init(); }
+</script>
 </body></html>

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attendance History | FitTrack</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><i class="fa-solid fa-dumbbell"></i> FitTrack</div>
+  <nav class="nav">
+    <a href="dashboard.html"><i class="fa-solid fa-gauge"></i> Dashboard</a>
+    <a href="members.html"><i class="fa-solid fa-users"></i> Members</a>
+    <a href="members.html#register"><i class="fa-solid fa-user-plus"></i> Register Member</a>
+    <a href="memberships.html"><i class="fa-solid fa-id-card"></i> Memberships</a>
+    <a href="payments.html"><i class="fa-solid fa-money-bill-wave"></i> Payments</a>
+    <div class="group">Front Desk</div>
+    <a href="attendance.html"><i class="fa-solid fa-qrcode"></i> QR Check-in</a>
+    <a href="attendance-history.html" class="active"><i class="fa-solid fa-clipboard-list"></i> Attendance</a>
+    <div class="group">Account</div>
+    <a href="profile.html"><i class="fa-solid fa-user"></i> My Profile</a>
+    <a href="../login.html" onclick="API.clear()"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+  </nav>
+</aside>
+<main class="main">
+<header class="topbar">
+  <div style="display:flex;align-items:center;gap:12px">
+    <button class="btn menu-btn" data-menu aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
+    <div><h1>Attendance</h1><div class="sub">Today's check-ins and attendance history</div></div>
+  </div>
+  <div class="user"><div style="text-align:right"><strong id="uName">Receptionist</strong><div class="sub" id="uId"></div></div><div class="avatar" id="uAvatar">R</div></div>
+</header>
+
+<section class="card">
+  <div class="toolbar">
+    <input class="input" id="search" placeholder="Search by member name or ID" aria-label="Search">
+    <input class="input" id="dayFilter" type="date" style="max-width:180px" aria-label="Filter by date">
+    <button class="btn" id="clearDay">All dates</button>
+    <a class="btn btn-primary" href="attendance.html" style="margin-left:auto"><i class="fa-solid fa-qrcode"></i> QR Check-in</a>
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Date</th><th>Check-in time</th><th>Member ID</th><th>Name</th><th>Plan</th></tr></thead>
+    <tbody id="body"><tr><td colspan="5" style="text-align:center;color:var(--muted)">Loading...</td></tr></tbody>
+  </table></div>
+</section>
+</main>
+</div>
+<div class="toast" id="toast"></div>
+<script src="../assets/js/app.js"></script>
+<script src="../assets/js/api.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = API.esc;
+const fmtDate = s => s ? new Date(s + 'T00:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '-';
+let rows = [];
+
+function render() {
+  const q = $('search').value.trim().toLowerCase();
+  const list = rows.filter(r => !q || (r.name + ' ' + r.member_id + ' ' + r.pkg).toLowerCase().includes(q));
+  $('body').innerHTML = list.length
+    ? list.map(r => `<tr><td>${fmtDate(r.date)}</td><td>${esc(r.time)}</td><td><strong>${esc(r.member_id)}</strong></td><td>${esc(r.name)}</td><td>${esc(r.pkg || '-')}</td></tr>`).join('')
+    : '<tr><td colspan="5" style="text-align:center;color:var(--muted)">No attendance records found.</td></tr>';
+}
+
+async function load() {
+  const day = $('dayFilter').value;
+  try {
+    rows = await API.get('/attendance' + (day ? '?day=' + encodeURIComponent(day) : ''));
+    render();
+  } catch (err) { toast(err.message, true); }
+}
+
+$('search').addEventListener('input', render);
+$('dayFilter').addEventListener('change', load);
+$('clearDay').addEventListener('click', () => { $('dayFilter').value = ''; load(); });
+if (API.guard(['receptionist', 'admin'])) { API.fillUser(); load(); }
+</script>
+</body></html>

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reception Dashboard | FitTrack</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><i class="fa-solid fa-dumbbell"></i> FitTrack</div>
+  <nav class="nav">
+    <a href="dashboard.html" class="active"><i class="fa-solid fa-gauge"></i> Dashboard</a>
+    <a href="members.html"><i class="fa-solid fa-users"></i> Members</a>
+    <a href="members.html#register"><i class="fa-solid fa-user-plus"></i> Register Member</a>
+    <a href="memberships.html"><i class="fa-solid fa-id-card"></i> Memberships</a>
+    <a href="payments.html"><i class="fa-solid fa-money-bill-wave"></i> Payments</a>
+    <div class="group">Front Desk</div>
+    <a href="attendance.html"><i class="fa-solid fa-qrcode"></i> QR Check-in</a>
+    <a href="attendance-history.html"><i class="fa-solid fa-clipboard-list"></i> Attendance</a>
+    <div class="group">Account</div>
+    <a href="profile.html"><i class="fa-solid fa-user"></i> My Profile</a>
+    <a href="../login.html" onclick="API.clear()"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+  </nav>
+</aside>
+<main class="main">
+<header class="topbar">
+  <div style="display:flex;align-items:center;gap:12px">
+    <button class="btn menu-btn" data-menu aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
+    <div><h1>Reception Dashboard</h1><div class="sub">Front-desk overview for today</div></div>
+  </div>
+  <div class="user"><div style="text-align:right"><strong id="uName">Receptionist</strong><div class="sub" id="uId"></div></div><div class="avatar" id="uAvatar">R</div></div>
+</header>
+
+<section class="stats">
+  <div class="stat hero"><div class="label">Today's attendance</div><div class="value" id="sToday">-</div><small id="sVs">&nbsp;</small></div>
+  <div class="stat"><div class="label">Total members</div><div class="value" id="sTotal">-</div></div>
+  <div class="stat"><div class="label">Active members</div><div class="value" id="sActive">-</div></div>
+  <div class="stat"><div class="label">Today's payments</div><div class="value"><span id="sPay">-</span> <small>ETB</small></div></div>
+</section>
+
+<div class="grid-2">
+  <section class="card">
+    <div class="card-head"><h2>Recent registrations</h2><a class="btn btn-sm" href="members.html">View all members</a></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Member ID</th><th>Name</th><th>Package</th><th>Joined</th><th>Status</th></tr></thead>
+      <tbody id="recent"><tr><td colspan="5" style="text-align:center;color:var(--muted)">Loading...</td></tr></tbody>
+    </table></div>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>Quick actions</h2></div>
+    <div class="quick">
+      <a class="btn btn-primary" href="members.html#register"><i class="fa-solid fa-user-plus"></i> Register member</a>
+      <a class="btn" href="attendance.html"><i class="fa-solid fa-qrcode"></i> Scan QR check-in</a>
+      <a class="btn" href="payments.html"><i class="fa-solid fa-receipt"></i> Record payment</a>
+      <a class="btn" href="memberships.html"><i class="fa-solid fa-id-card"></i> Assign / renew plan</a>
+    </div>
+  </section>
+</div>
+
+<section class="card" style="margin-top:16px">
+  <div class="card-head">
+    <div><h2>Membership expiry alerts</h2><div class="sub">Expired or expiring within 7 days</div></div>
+    <a class="btn btn-sm" href="memberships.html">Manage memberships</a>
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Member</th><th>Plan</th><th>Expiry date</th><th>Status</th></tr></thead>
+    <tbody id="expiringBody"><tr><td colspan="4" style="text-align:center;color:var(--muted)">Loading...</td></tr></tbody>
+  </table></div>
+</section>
+</main>
+</div>
+<div class="toast" id="toast"></div>
+<script src="../assets/js/app.js"></script>
+<script src="../assets/js/api.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = API.esc;
+const fmtDate = s => s ? new Date(s + 'T00:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '-';
+
+function vsText(diff) {
+  if (diff === 0) return 'Same as yesterday';
+  return Math.abs(diff) + (diff > 0 ? ' more' : ' fewer') + ' than yesterday';
+}
+
+function badge(m) {
+  if (m.status === 'active') {
+    if (m.days_left != null && m.days_left <= 7) {
+      return '<span class="badge warn">' + (m.days_left === 0 ? 'Expires today' : 'Expires in ' + m.days_left + ' day' + (m.days_left === 1 ? '' : 's')) + '</span>';
+    }
+    return '<span class="badge ok">Active</span>';
+  }
+  if (m.status === 'expired') return '<span class="badge bad">Expired</span>';
+  if (m.status === 'pending') return '<span class="badge warn">Pending</span>';
+  return '<span class="badge warn">Inactive</span>';
+}
+
+async function load() {
+  try {
+    const d = await API.get('/dashboard/summary');
+    $('sToday').textContent = d.today_attendance;
+    $('sVs').textContent = vsText(d.vs_yesterday);
+    $('sTotal').textContent = d.total_members;
+    $('sActive').textContent = d.active_members;
+    $('sPay').textContent = Number(d.today_payments || 0).toLocaleString();
+    $('recent').innerHTML = d.recent.length
+      ? d.recent.map(m => `<tr><td>${esc(m.id)}</td><td>${esc(m.name)}</td><td>${esc(m.pkg || '-')}</td><td>${fmtDate(m.joined)}</td><td>${badge(m)}</td></tr>`).join('')
+      : '<tr><td colspan="5" style="text-align:center;color:var(--muted)">No members yet.</td></tr>';
+    const exp = d.expiring_members || [];
+    $('expiringBody').innerHTML = exp.length
+      ? exp.map(m => `<tr><td>${esc(m.name)} <small style="color:var(--muted)">${esc(m.id)}</small></td><td>${esc(m.pkg || '-')}</td><td>${fmtDate(m.expires)}</td><td>${badge(m)}</td></tr>`).join('')
+      : '<tr><td colspan="4" style="text-align:center;color:var(--muted)">No expired or soon-to-expire memberships.</td></tr>';
+  } catch (err) {
+    toast(err.message, true);
+  }
+}
+if (API.guard(['receptionist', 'admin'])) { API.fillUser(); load(); }
+</script>
+</body></html>

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QR Check-in | FitTrack</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="../assets/css/style.css">
+<style>
+.scan-box{background:#0b0c0e;border:2px dashed var(--line);border-radius:12px;padding:18px;text-align:center}
+#reader{max-width:340px;margin:0 auto 12px;border-radius:10px;overflow:hidden}
+.result{margin-top:14px;padding:14px;border-radius:10px;border:1px solid var(--line);background:var(--panel-2);display:none}
+.result.ok{display:block;border-color:var(--ok)}
+.result.bad{display:block;border-color:var(--bad)}
+.result.warn{display:block;border-color:var(--warn)}
+.manual{display:flex;gap:8px;max-width:360px;margin:12px auto 0}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><i class="fa-solid fa-dumbbell"></i> FitTrack</div>
+  <nav class="nav">
+    <a href="dashboard.html"><i class="fa-solid fa-gauge"></i> Dashboard</a>
+    <a href="members.html"><i class="fa-solid fa-users"></i> Members</a>
+    <a href="members.html#register"><i class="fa-solid fa-user-plus"></i> Register Member</a>
+    <a href="memberships.html"><i class="fa-solid fa-id-card"></i> Memberships</a>
+    <a href="payments.html"><i class="fa-solid fa-money-bill-wave"></i> Payments</a>
+    <div class="group">Front Desk</div>
+    <a href="attendance.html" class="active"><i class="fa-solid fa-qrcode"></i> QR Check-in</a>
+    <a href="attendance-history.html"><i class="fa-solid fa-clipboard-list"></i> Attendance</a>
+    <div class="group">Account</div>
+    <a href="profile.html"><i class="fa-solid fa-user"></i> My Profile</a>
+    <a href="../login.html" onclick="API.clear()"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+  </nav>
+</aside>
+<main class="main">
+<header class="topbar">
+  <div style="display:flex;align-items:center;gap:12px">
+    <button class="btn menu-btn" data-menu aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
+    <div><h1>QR Check-in</h1><div class="sub">Scan member QR code or enter Member ID</div></div>
+  </div>
+  <div class="user"><div style="text-align:right"><strong id="uName">Receptionist</strong><div class="sub" id="uId"></div></div><div class="avatar" id="uAvatar">R</div></div>
+</header>
+
+<div class="grid-2">
+  <section class="card">
+    <div class="card-head"><h2>Scan member QR</h2><button class="btn btn-sm btn-primary" id="camBtn"><i class="fa-solid fa-camera"></i> Start camera</button></div>
+    <div class="scan-box">
+      <div id="reader"></div>
+      <p style="color:var(--muted);font-size:14px">Point camera at a member QR code, or type/scan their Member ID below.</p>
+      <form class="manual" id="scanForm">
+        <input class="input" id="scanInput" placeholder="e.g. FT-0400" autocomplete="off" required>
+        <button class="btn btn-primary" type="submit">Check in</button>
+      </form>
+    </div>
+    <div class="result" id="resBox"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Quick member lookup</h2><span class="sub" id="todayCount">0 checked in today</span></div>
+    <div class="field"><input class="input" id="manualSearch" placeholder="Search by name, phone or member ID"></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Member</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody id="lookupBody"><tr><td colspan="3" style="text-align:center;color:var(--muted)">Type to search members...</td></tr></tbody>
+    </table></div>
+  </section>
+</div>
+
+<section class="card" style="margin-top:16px">
+  <div class="card-head"><h2>Today's check-ins</h2><a class="btn btn-sm" href="attendance-history.html">View full history</a></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Time</th><th>Member ID</th><th>Name</th><th>Plan</th></tr></thead>
+    <tbody id="todayBody"><tr><td colspan="4" style="text-align:center;color:var(--muted)">Loading...</td></tr></tbody>
+  </table></div>
+</section>
+</main>
+</div>
+<div class="toast" id="toast"></div>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="../assets/js/app.js"></script>
+<script src="../assets/js/api.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = API.esc;
+let members = [], scanner = null, scanning = false, lastScan = 0;
+
+function showResult(cls, title, msg) {
+  const b = $('resBox');
+  b.className = 'result ' + cls;
+  b.innerHTML = `<strong>${esc(title)}</strong><div class="sub" style="margin-top:4px">${esc(msg)}</div>`;
+}
+
+async function doCheckIn(code) {
+  code = (code || '').trim().toUpperCase();
+  if (!code) return;
+  try {
+    const r = await API.post('/attendance/check-in', { code });
+    if (r.result === 'ok') {
+      showResult('ok', `Checked in: ${r.member.name} (${r.member.id})`, `${r.member.pkg || 'Active plan'} • ${r.time}`);
+      toast('Check-in recorded');
+      loadToday();
+    } else if (r.result === 'duplicate') {
+      showResult('warn', `Already checked in today: ${r.member.name} (${r.member.id})`, 'Duplicate check-ins are prevented.');
+    } else if (r.result === 'denied') {
+      showResult('bad', `Access denied: ${r.member.name} (${r.member.id})`, `Membership status is "${r.reason}". Please renew before check-in.`);
+    } else {
+      showResult('bad', 'Member not found', `No member found with code "${code}".`);
+    }
+  } catch (err) {
+    toast(err.message, true);
+  }
+}
+
+async function loadToday() {
+  try {
+    const rows = await API.get('/attendance/today');
+    $('todayCount').textContent = rows.length + ' checked in today';
+    $('todayBody').innerHTML = rows.length
+      ? rows.map(r => `<tr><td>${esc(r.time)}</td><td><strong>${esc(r.member_id)}</strong></td><td>${esc(r.name)}</td><td>${esc(r.pkg || '-')}</td></tr>`).join('')
+      : '<tr><td colspan="4" style="text-align:center;color:var(--muted)">No check-ins recorded today yet.</td></tr>';
+  } catch (err) { toast(err.message, true); }
+}
+
+function renderLookup() {
+  const q = $('manualSearch').value.trim().toLowerCase();
+  const list = (q ? members.filter(m => (m.name + ' ' + m.id + ' ' + m.phone).toLowerCase().includes(q)) : members).slice(0, 6);
+  $('lookupBody').innerHTML = list.length
+    ? list.map(m => `<tr>
+        <td>${esc(m.name)} <small style="color:var(--muted)">${esc(m.id)}</small></td>
+        <td><span class="badge ${m.status === 'active' ? 'ok' : (m.status === 'expired' ? 'bad' : 'warn')}">${esc(m.status)}</span></td>
+        <td><button class="btn btn-sm btn-primary" data-ci="${esc(m.id)}">Check in</button></td>
+      </tr>`).join('')
+    : '<tr><td colspan="3" style="text-align:center;color:var(--muted)">No matching members.</td></tr>';
+}
+
+$('scanForm').addEventListener('submit', e => {
+  e.preventDefault();
+  doCheckIn($('scanInput').value);
+  $('scanInput').value = '';
+});
+$('manualSearch').addEventListener('input', renderLookup);
+$('lookupBody').addEventListener('click', e => {
+  const b = e.target.closest('[data-ci]');
+  if (b) doCheckIn(b.dataset.ci);
+});
+
+$('camBtn').addEventListener('click', async () => {
+  if (typeof Html5Qrcode === 'undefined') return toast('QR scanner library failed to load', true);
+  if (scanning && scanner) {
+    await scanner.stop();
+    scanning = false;
+    $('camBtn').innerHTML = '<i class="fa-solid fa-camera"></i> Start camera';
+    return;
+  }
+  scanner = new Html5Qrcode('reader');
+  try {
+    await scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: 200 }, text => {
+      const now = Date.now();
+      if (now - lastScan < 2500) return;
+      lastScan = now;
+      doCheckIn(text);
+    });
+    scanning = true;
+    $('camBtn').innerHTML = '<i class="fa-solid fa-stop"></i> Stop camera';
+  } catch (err) {
+    toast('Camera unavailable: ' + err, true);
+  }
+});
+
+async function init() {
+  loadToday();
+  try { members = await API.get('/members'); renderLookup(); } catch (err) { toast(err.message, true); }
+}
+if (API.guard(['receptionist', 'admin'])) { API.fillUser(); init(); }
+</script>
+</body></html>

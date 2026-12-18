@@ -2,10 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Payments | FitTrack</title>
+<title>Payment Monitoring | FitTrack</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
 <link rel="stylesheet" href="../assets/css/style.css">
+<style>
+.receipt{background:#fff;color:#111;border-radius:10px;padding:20px;max-width:380px;margin:auto}
+.receipt h3{font-family:var(--head);font-size:26px;margin-bottom:4px}
+.receipt .r{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed #ccc;font-size:14px}
+.receipt .total{display:flex;justify-content:space-between;font-weight:700;font-size:18px;padding-top:10px}
+@media print{body *{visibility:hidden}.receipt,.receipt *{visibility:visible}.receipt{position:fixed;inset:0;margin:auto}}
+</style>
 </head>
 <body>
 <div class="app">
@@ -31,109 +38,218 @@
 <header class="topbar">
   <div style="display:flex;align-items:center;gap:12px">
     <button class="btn menu-btn" data-menu aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
-    <div><h1>Payments</h1><div class="sub">Record payments, print receipts and review history</div></div>
+    <div><h1>Payment Monitoring</h1><div class="sub">Monitor gym payments and approve correction requests</div></div>
   </div>
-  <div class="user"><div style="text-align:right"><strong>Administrator</strong><div class="sub">admin@fittrack.local</div></div><div class="avatar">A</div></div>
+  <div class="user"><div style="text-align:right"><strong id="uName">Administrator</strong><div class="sub" id="uId"></div></div><div class="avatar" id="uAvatar">A</div></div>
 </header>
-<style>
-.receipt{background:#fff;color:#111;border-radius:8px;padding:24px;font-family:var(--font)}
-.receipt h3{font-size:26px;color:#111}
-.receipt .r{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed #ccc}
-.receipt .total{font-family:var(--head);font-size:28px;font-weight:700;margin-top:12px;display:flex;justify-content:space-between}
-@media print{
-  body *{visibility:hidden}
-  #receiptArea,#receiptArea *{visibility:visible}
-  #receiptArea{position:absolute;left:0;top:0;width:100%}
-}
-</style>
-<div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))">
-  <div class="stat hero"><div class="label">Today's revenue</div><div class="value"><span id="sToday">0</span> <small>ETB</small></div></div>
-  <div class="stat"><div class="label">This month</div><div class="value"><span id="sMonth">0</span> <small>ETB</small></div></div>
-  <div class="stat"><div class="label">Transactions this month</div><div class="value" id="sCount">0</div></div>
-</div>
 
-<section class="card">
-  <div class="card-head"><h2>Payment history</h2><button class="btn btn-primary" data-open="payModal"><i class="fa-solid fa-plus"></i> Record payment</button></div>
+<section class="stats">
+  <div class="stat hero"><div class="label">Total revenue</div><div class="value"><span id="sTotal">0</span> <small>ETB</small></div></div>
+  <div class="stat"><div class="label">Today's revenue</div><div class="value"><span id="sToday">0</span> <small>ETB</small></div></div>
+  <div class="stat"><div class="label">Monthly revenue</div><div class="value"><span id="sMonth">0</span> <small>ETB</small></div></div>
+  <div class="stat"><div class="label">Online (Chapa)</div><div class="value"><span id="sOnline">0</span> <small>ETB</small></div></div>
+  <div class="stat"><div class="label">Cash / Desk</div><div class="value"><span id="sCash">0</span> <small>ETB</small></div></div>
+  <div class="stat"><div class="label">Pending / Failed</div><div class="value"><span id="sPend">0</span> / <span id="sFail">0</span></div></div>
+</section>
+
+<section class="card" style="margin-bottom:20px">
+  <div class="card-head"><h2>All transactions</h2></div>
   <div class="toolbar">
-    <input class="input" id="tableSearch" placeholder="Search by member, receipt no. or package" aria-label="Search payments">
-    <select class="input" id="statusFilter" style="max-width:200px" aria-label="Filter by payment method">
-      <option value="">All methods</option><option value="cash">Cash</option><option value="telebirr">Telebirr</option><option value="cbe">CBE Birr</option><option value="bank">Bank transfer</option>
+    <input class="input" id="search" placeholder="Search member, ID or reference" aria-label="Search">
+    <select class="input" id="statusFilter" style="max-width:150px">
+      <option value="">All statuses</option>
+      <option value="paid">Paid</option>
+      <option value="pending">Pending</option>
+      <option value="failed">Failed</option>
+      <option value="cancelled">Cancelled</option>
     </select>
+    <select class="input" id="methodFilter" style="max-width:160px">
+      <option value="">All methods</option>
+      <option value="cash">Cash</option>
+      <option value="telebirr">Telebirr</option>
+      <option value="cbe">CBE Birr</option>
+      <option value="bank">Bank transfer</option>
+    </select>
+    <input class="input" id="dateFilter" type="date" style="max-width:160px">
+    <button class="btn btn-primary" id="addBtn" style="margin-left:auto"><i class="fa-solid fa-plus"></i> Record cash payment</button>
   </div>
-  <div class="table-wrap"><table id="dataTable">
-    <thead><tr><th>Receipt</th><th>Date</th><th>Member</th><th>Package</th><th>Method</th><th>Amount</th><th>Receipt</th></tr></thead>
-    <tbody id="payBody"></tbody>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Reference</th><th>Date</th><th>Member</th><th>Plan</th><th>Method</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody id="payBody"><tr><td colspan="8" style="text-align:center;color:var(--muted)">Loading...</td></tr></tbody>
   </table></div>
 </section>
 
-<div class="modal" id="payModal" role="dialog" aria-modal="true" aria-labelledby="payTitle">
-  <div class="modal-box">
-    <div class="card-head"><h2 id="payTitle">Record payment</h2><button class="btn btn-sm" data-close aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
-    <form id="payForm" novalidate>
-      <div class="field"><label for="pMember">Member</label><select class="input" id="pMember"></select></div>
-      <div class="form-row">
-        <div class="field"><label for="pPkg">Package</label><select class="input" id="pPkg"></select></div>
-        <div class="field"><label for="pAmt">Amount (ETB)</label><input class="input" id="pAmt" type="number" min="1" required><div class="error">Enter the amount paid.</div></div>
-      </div>
-      <div class="field"><label for="pMethod">Payment method</label>
-        <select class="input" id="pMethod"><option value="cash">Cash</option><option value="telebirr">Telebirr</option><option value="cbe">CBE Birr</option><option value="bank">Bank transfer</option></select></div>
-      <div style="display:flex;gap:10px;justify-content:flex-end">
-        <button type="button" class="btn" data-close>Cancel</button><button class="btn btn-primary" type="submit">Save and show receipt</button>
-      </div>
-    </form>
-  </div>
-</div>
-
-<div class="modal" id="receiptModal" role="dialog" aria-modal="true" aria-label="Receipt">
-  <div class="modal-box">
-    <div id="receiptArea"></div>
-    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px">
-      <button class="btn" data-close>Close</button><button class="btn btn-primary" onclick="window.print()"><i class="fa-solid fa-print"></i> Print receipt</button>
-    </div>
-  </div>
-</div>
-
-<script>
-// DEMO DATA: replaced by PHP/MySQL in the backend phase.
-const pk={ 'Monthly':1500,'3 Months':4000,'Yearly':14000 };
-const mName={cash:'Cash',telebirr:'Telebirr',cbe:'CBE Birr',bank:'Bank transfer'};
-const people=['Hana Tesfaye (FT-0412)','Abel Mekonnen (FT-0411)','Selam Bekele (FT-0410)','Dawit Alemu (FT-0409)','Yonas Girma (FT-0398)','Meron Haile (FT-0387)'];
-const $=id=>document.getElementById(id), today=new Date().toISOString().slice(0,10);
-let pays=[
- {no:'R-0006',date:today,member:'Hana Tesfaye (FT-0412)',pkg:'Monthly',method:'telebirr',amt:1500},
- {no:'R-0005',date:today,member:'Abel Mekonnen (FT-0411)',pkg:'3 Months',method:'cash',amt:4000},
- {no:'R-0004',date:today.slice(0,8)+'01',member:'Selam Bekele (FT-0410)',pkg:'Monthly',method:'cbe',amt:1500},
- {no:'R-0003',date:'2026-10-24',member:'Dawit Alemu (FT-0409)',pkg:'Yearly',method:'bank',amt:14000}];
-const n=v=>Number(v).toLocaleString();
-
-function render(){
-  $('payBody').innerHTML=pays.map(p=>`<tr data-status="${p.method}"><td>${p.no}</td><td>${p.date}</td><td>${p.member}</td><td>${p.pkg}</td><td>${mName[p.method]}</td><td>${n(p.amt)} ETB</td>
-   <td><button class="btn btn-sm" onclick="receipt('${p.no}')"><i class="fa-solid fa-receipt"></i> View</button></td></tr>`).join('')
-   +'<tr id="emptyRow" style="display:none"><td colspan="7" style="text-align:center;color:var(--muted)">No payments match your search. Try a different name or clear the filter.</td></tr>';
-  const m=today.slice(0,7), mo=pays.filter(p=>p.date.startsWith(m));
-  $('sToday').textContent=n(pays.filter(p=>p.date===today).reduce((s,p)=>s+p.amt,0));
-  $('sMonth').textContent=n(mo.reduce((s,p)=>s+p.amt,0)); $('sCount').textContent=mo.length;
-}
-function receipt(no){
-  const p=pays.find(x=>x.no===no);
-  $('receiptArea').innerHTML=`<div class="receipt"><h3>FitTrack Gym</h3><p style="color:#555;margin-bottom:12px">Payment receipt ${p.no}</p>
-   <div class="r"><span>Date</span><span>${p.date}</span></div><div class="r"><span>Member</span><span>${p.member}</span></div>
-   <div class="r"><span>Package</span><span>${p.pkg}</span></div><div class="r"><span>Method</span><span>${mName[p.method]}</span></div>
-   <div class="total"><span>Total paid</span><span>${n(p.amt)} ETB</span></div></div>`;
-  $('receiptModal').classList.add('open');
-}
-$('pMember').innerHTML=people.map(p=>`<option>${p}</option>`).join('');
-$('pPkg').innerHTML=Object.keys(pk).map(k=>`<option>${k}</option>`).join('');
-const fill=()=>{$('pAmt').value=pk[$('pPkg').value];}; fill(); $('pPkg').onchange=fill;
-$('payForm').onsubmit=e=>{e.preventDefault();
-  if(!validateForm(e.target)) return toast('Enter the amount paid.',true);
-  const no='R-'+String(pays.length+3).padStart(4,'0');
-  pays.unshift({no,date:today,member:$('pMember').value,pkg:$('pPkg').value,method:$('pMethod').value,amt:+$('pAmt').value});
-  $('payModal').classList.remove('open'); render(); toast('Payment recorded'); receipt(no);};
-render();
-</script>
+<section class="card">
+  <div class="card-head"><div><h2>Payment correction requests</h2><div class="sub">Review and approve or reject receptionist correction requests</div></div></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Ref</th><th>Member</th><th>Current</th><th>Requested</th><th>Reason</th><th>Requested by</th><th>Status</th><th>Action</th></tr></thead>
+    <tbody id="corrBody"><tr><td colspan="8" style="text-align:center;color:var(--muted)">Loading...</td></tr></tbody>
+  </table></div>
+</section>
 </main>
 </div>
+
+<div class="modal" id="payModal"><div class="modal-box">
+  <div class="card-head"><h2>Record cash payment</h2><button class="btn btn-sm" data-close><i class="fa-solid fa-xmark"></i></button></div>
+  <form id="payForm">
+    <div class="field"><label for="pMember">Member</label><select class="input" id="pMember" required></select></div>
+    <div class="field"><label for="pPkg">Package</label><select class="input" id="pPkg" required></select></div>
+    <div class="field"><label for="pAmt">Amount (ETB)</label><input class="input" id="pAmt" type="number" min="1" required></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button type="button" class="btn" data-close>Cancel</button>
+      <button type="submit" class="btn btn-primary" id="savePay">Save payment</button>
+    </div>
+  </form>
+</div></div>
+
+<div class="modal" id="receiptModal"><div class="modal-box" style="max-width:440px">
+  <div class="card-head"><h2>Transaction details</h2><button class="btn btn-sm" data-close><i class="fa-solid fa-xmark"></i></button></div>
+  <div id="receiptArea"></div>
+  <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px">
+    <button class="btn" data-close>Close</button>
+    <button class="btn btn-primary" onclick="window.print()"><i class="fa-solid fa-print"></i> Print receipt</button>
+  </div>
+</div></div>
+
 <div class="toast" id="toast"></div>
 <script src="../assets/js/app.js"></script>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/ui.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = API.esc;
+const n = v => Number(v).toLocaleString();
+let pays = [], members = [], packages = [], corrs = [];
+
+function render() {
+  const q = $('search').value.trim().toLowerCase();
+  const st = $('statusFilter').value;
+  const mt = $('methodFilter').value;
+  const dt = $('dateFilter').value;
+  const rows = pays.filter(p =>
+    (!st || p.status === st) &&
+    (!mt || p.method === mt) &&
+    (!dt || p.date === dt) &&
+    (!q || (p.member + ' ' + p.member_id + ' ' + (p.tx_ref || '') + ' ' + p.no).toLowerCase().includes(q))
+  );
+  $('payBody').innerHTML = rows.length
+    ? rows.map(p => `<tr>
+        <td><code>${esc(p.tx_ref || p.no)}</code></td>
+        <td>${UI.fmtDate(p.date)}</td>
+        <td>${esc(p.member)} <small style="color:var(--muted)">${esc(p.member_id)}</small></td>
+        <td>${esc(p.pkg || '-')}</td>
+        <td>${esc(UI.METHODS[p.method] || p.method)}</td>
+        <td>${n(p.amt)} ETB</td>
+        <td>${UI.payStatusBadge(p.status)}</td>
+        <td style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn btn-sm" data-view="${p.id}"><i class="fa-solid fa-receipt"></i> View</button>
+        </td>
+      </tr>`).join('')
+    : '<tr><td colspan="8" style="text-align:center;color:var(--muted)">No matching transactions.</td></tr>';
+
+  $('corrBody').innerHTML = corrs.length
+    ? corrs.map(c => `<tr>
+        <td><code>${esc(c.tx_ref)}</code></td>
+        <td>${esc(c.member)} <small style="color:var(--muted)">${esc(c.member_id)}</small></td>
+        <td>${n(c.current_amount)} ETB</td>
+        <td><strong>${n(c.requested_amount)} ETB</strong></td>
+        <td>${esc(c.reason)}</td>
+        <td>${esc(c.requested_by)}</td>
+        <td><span class="badge ${c.status === 'approved' ? 'ok' : (c.status === 'rejected' ? 'bad' : 'warn')}">${esc(c.status)}</span></td>
+        <td style="display:flex;gap:6px">
+          ${c.status === 'pending'
+            ? `<button class="btn btn-sm btn-primary" data-rev="${c.id}:approve">Approve</button><button class="btn btn-sm" data-rev="${c.id}:reject">Reject</button>`
+            : esc(c.approved_by || '-')}
+        </td>
+      </tr>`).join('')
+    : '<tr><td colspan="8" style="text-align:center;color:var(--muted)">No correction requests.</td></tr>';
+}
+
+async function load() {
+  try {
+    const [sum, allPays, mList, pList, cList] = await Promise.all([
+      API.get('/payments/summary'), API.get('/payments/all'), API.get('/members'), API.get('/packages'), API.get('/payments/corrections')
+    ]);
+    pays = allPays; members = mList; packages = pList; corrs = cList;
+    $('sTotal').textContent = n(sum.total_revenue);
+    $('sToday').textContent = n(sum.today_revenue);
+    $('sMonth').textContent = n(sum.monthly_revenue);
+    $('sOnline').textContent = n(sum.total_online);
+    $('sCash').textContent = n(sum.total_cash);
+    $('sPend').textContent = sum.pending_count;
+    $('sFail').textContent = sum.failed_count;
+    $('pMember').innerHTML = members.map(m => `<option value="${esc(m.id)}">${esc(m.name)} (${esc(m.id)})</option>`).join('');
+    $('pPkg').innerHTML = packages.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+    const p0 = packages.find(x => String(x.id) === $('pPkg').value);
+    $('pAmt').value = p0 ? p0.price : '';
+    render();
+  } catch (err) { toast(err.message, true); }
+}
+
+function showReceipt(p) {
+  $('receiptArea').innerHTML = `<div class="receipt"><h3>FitTrack Gym</h3><p style="color:#555;margin-bottom:12px">Receipt ${esc(p.no)} • Ref ${esc(p.tx_ref || p.no)}</p>
+    <div class="r"><span>Date</span><span>${UI.fmtDate(p.date)}</span></div>
+    <div class="r"><span>Member</span><span>${esc(p.member)} (${esc(p.member_id)})</span></div>
+    <div class="r"><span>Package</span><span>${esc(p.pkg || '-')}</span></div>
+    <div class="r"><span>Method</span><span>${esc(UI.METHODS[p.method] || p.method)}</span></div>
+    <div class="r"><span>Status</span><span>${esc(p.status)}</span></div>
+    ${p.chapa_ref ? `<div class="r"><span>Chapa ref</span><span>${esc(p.chapa_ref)}</span></div>` : ''}
+    ${p.recorded_by ? `<div class="r"><span>Recorded by</span><span>${esc(p.recorded_by)}</span></div>` : ''}
+    <div class="total"><span>Total</span><span>${n(p.amt)} ETB</span></div></div>`;
+  $('receiptModal').classList.add('open');
+}
+
+$('pPkg').addEventListener('change', () => {
+  const p = packages.find(x => String(x.id) === $('pPkg').value);
+  $('pAmt').value = p ? p.price : '';
+});
+['search', 'statusFilter', 'methodFilter', 'dateFilter'].forEach(id => $(id).addEventListener('input', render));
+$('addBtn').onclick = () => $('payModal').classList.add('open');
+
+$('payBody').addEventListener('click', async e => {
+  const vw = e.target.closest('[data-view]');
+  if (vw) { const p = pays.find(x => String(x.id) === vw.dataset.view); if (p) showReceipt(p); return; }
+  const vr = e.target.closest('[data-ver]');
+  if (vr) {
+    vr.disabled = true;
+    try {
+      const r = await API.get('/payments/verify/' + encodeURIComponent(vr.dataset.ver));
+      toast('Chapa status: ' + r.status);
+      load();
+    } catch (err) { toast(err.message, true); vr.disabled = false; }
+  }
+});
+
+$('corrBody').addEventListener('click', async e => {
+  const rv = e.target.closest('[data-rev]');
+  if (!rv) return;
+  const [cid, action] = rv.dataset.rev.split(':');
+  try {
+    await API.post('/payments/corrections/' + cid + '/review', { action });
+    toast('Correction ' + action + 'd');
+    load();
+  } catch (err) { toast(err.message, true); }
+});
+
+$('payForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('savePay').disabled = true;
+  try {
+    const p = await API.post('/payments/cash', {
+      member_id: $('pMember').value,
+      package_id: Number($('pPkg').value),
+      amount: Number($('pAmt').value),
+      activate_membership: true
+    });
+    $('payModal').classList.remove('open');
+    toast('Cash payment recorded');
+    await load();
+    showReceipt(p);
+  } catch (err) { toast(err.message, true); }
+  finally { $('savePay').disabled = false; }
+});
+
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('.modal').classList.remove('open')));
+if (API.guard(['admin'])) { API.fillUser(); load(); }
+</script>
 </body></html>

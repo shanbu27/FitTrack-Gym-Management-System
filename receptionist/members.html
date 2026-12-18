@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Members | FitTrack</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><i class="fa-solid fa-dumbbell"></i> FitTrack</div>
+  <nav class="nav">
+    <a href="dashboard.html"><i class="fa-solid fa-gauge"></i> Dashboard</a>
+    <a href="members.html" class="active"><i class="fa-solid fa-users"></i> Members</a>
+    <a href="members.html#register"><i class="fa-solid fa-user-plus"></i> Register Member</a>
+    <a href="memberships.html"><i class="fa-solid fa-id-card"></i> Memberships</a>
+    <a href="payments.html"><i class="fa-solid fa-money-bill-wave"></i> Payments</a>
+    <div class="group">Front Desk</div>
+    <a href="attendance.html"><i class="fa-solid fa-qrcode"></i> QR Check-in</a>
+    <a href="attendance-history.html"><i class="fa-solid fa-clipboard-list"></i> Attendance</a>
+    <div class="group">Account</div>
+    <a href="profile.html"><i class="fa-solid fa-user"></i> My Profile</a>
+    <a href="../login.html" onclick="API.clear()"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+  </nav>
+</aside>
+<main class="main">
+<header class="topbar">
+  <div style="display:flex;align-items:center;gap:12px">
+    <button class="btn menu-btn" data-menu aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
+    <div><h1>Members</h1><div class="sub">Register members, edit contact info and view QR codes</div></div>
+  </div>
+  <div class="user"><div style="text-align:right"><strong id="uName">Receptionist</strong><div class="sub" id="uId"></div></div><div class="avatar" id="uAvatar">R</div></div>
+</header>
+
+<section class="card">
+  <div class="toolbar">
+    <input class="input" id="tableSearch" placeholder="Search by name, ID or phone" aria-label="Search">
+    <select class="input" id="statusFilter" style="max-width:170px">
+      <option value="">All statuses</option>
+      <option value="active">Active</option>
+      <option value="expired">Expired</option>
+      <option value="pending">Pending</option>
+      <option value="inactive">Inactive</option>
+    </select>
+    <button class="btn btn-primary" id="addBtn" style="margin-left:auto"><i class="fa-solid fa-user-plus"></i> Register member</button>
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Member ID</th><th>Name</th><th>Phone</th><th>Package</th><th>Expires</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody id="body"><tr><td colspan="7" style="text-align:center;color:var(--muted)">Loading...</td></tr></tbody>
+  </table></div>
+</section>
+</main>
+</div>
+
+<!-- Register / Edit Member Modal -->
+<div class="modal" id="mModal"><div class="modal-box">
+  <div class="card-head"><h2 id="mTitle">Register member</h2><button class="btn btn-sm" data-close><i class="fa-solid fa-xmark"></i></button></div>
+  <form id="mForm" novalidate>
+    <div class="field"><label for="fn">Full name</label><input class="input" id="fn" minlength="2" required><div class="error">Enter the member's full name.</div></div>
+    <div class="form-row">
+      <div class="field"><label for="ph">Phone</label><input class="input" id="ph" type="tel" required><div class="error">Enter a valid phone number.</div></div>
+      <div class="field"><label for="gd">Gender</label><select class="input" id="gd"><option>Female</option><option>Male</option></select></div>
+    </div>
+    <div class="field"><label for="em">Email (optional)</label><input class="input" id="em" type="email"><div class="error">Enter a valid email address.</div></div>
+    <div class="form-row" id="pkgRow">
+      <div class="field"><label for="pk">Package</label><select class="input" id="pk"></select></div>
+      <div class="field"><label for="st">Start date</label><input class="input" id="st" type="date" required></div>
+    </div>
+    <div class="field"><label for="tr">Trainer (optional)</label><select class="input" id="tr"></select></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button type="button" class="btn" data-close>Cancel</button>
+      <button type="submit" class="btn btn-primary" id="saveBtn">Save member</button>
+    </div>
+  </form>
+</div></div>
+
+<!-- Member Profile & QR Code Modal -->
+<div class="modal" id="qrModal"><div class="modal-box" style="max-width:440px">
+  <div class="card-head"><h2>Member Profile &amp; QR</h2><button class="btn btn-sm" data-close><i class="fa-solid fa-xmark"></i></button></div>
+  <div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px">
+    <div id="qrBox" style="background:#fff;padding:14px;border-radius:10px"></div>
+    <div>
+      <h3 id="pName" style="font-size:24px"></h3>
+      <div class="sub" id="pCode" style="color:var(--accent);font-weight:700"></div>
+    </div>
+    <div style="width:100%;text-align:left;border-top:1px solid var(--line);padding-top:12px;display:grid;gap:6px;font-size:14px">
+      <div><strong>Phone:</strong> <span id="pPhone"></span></div>
+      <div><strong>Email:</strong> <span id="pEmail"></span></div>
+      <div><strong>Gender:</strong> <span id="pGender"></span></div>
+      <div><strong>Plan:</strong> <span id="pPkg"></span></div>
+      <div><strong>Expires:</strong> <span id="pExp"></span></div>
+      <div><strong>Status:</strong> <span id="pStatus"></span></div>
+    </div>
+  </div>
+</div></div>
+
+<!-- Temp Password Modal -->
+<div class="modal" id="pwModal"><div class="modal-box" style="max-width:420px">
+  <div class="card-head"><h2>Member registered</h2><button class="btn btn-sm" data-close><i class="fa-solid fa-xmark"></i></button></div>
+  <p style="color:var(--muted);margin-bottom:12px">Share these sign-in details with the member. The temporary password is shown only once.</p>
+  <div class="card" style="background:var(--bg);margin-bottom:14px">
+    <div><strong>Member ID:</strong> <span id="pwId"></span></div>
+    <div style="margin-top:6px"><strong>Temporary password:</strong> <code id="pwVal" style="color:var(--accent);font-size:17px"></code></div>
+  </div>
+  <button class="btn btn-primary" style="width:100%;justify-content:center" data-close>Done</button>
+</div></div>
+
+<div class="toast" id="toast"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="../assets/js/app.js"></script>
+<script src="../assets/js/api.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = API.esc;
+const fmtDate = s => s ? new Date(s + 'T00:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '-';
+let members = [], trainers = [], packages = [], editing = null;
+
+function badge(m) {
+  if (m.status === 'active') {
+    if (m.days_left != null && m.days_left <= 7) {
+      return '<span class="badge warn">' + (m.days_left === 0 ? 'Expires today' : 'Expires in ' + m.days_left + 'd') + '</span>';
+    }
+    return '<span class="badge ok">Active</span>';
+  }
+  if (m.status === 'expired') return '<span class="badge bad">Expired</span>';
+  if (m.status === 'pending') return '<span class="badge warn">Pending</span>';
+  return '<span class="badge warn">Inactive</span>';
+}
+
+function render() {
+  const q = $('tableSearch').value.trim().toLowerCase();
+  const st = $('statusFilter').value;
+  const rows = members.filter(m =>
+    (!st || m.status === st) &&
+    (!q || (m.name + ' ' + m.id + ' ' + m.phone).toLowerCase().includes(q))
+  );
+  $('body').innerHTML = rows.length
+    ? rows.map(m => `<tr>
+        <td><strong>${esc(m.id)}</strong></td>
+        <td>${esc(m.name)}</td>
+        <td>${esc(m.phone)}</td>
+        <td>${esc(m.pkg || '-')}</td>
+        <td>${fmtDate(m.expires)}</td>
+        <td>${badge(m)}</td>
+        <td style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn btn-sm" data-qr="${esc(m.id)}"><i class="fa-solid fa-qrcode"></i> Profile / QR</button>
+          <button class="btn btn-sm" data-edit="${esc(m.id)}"><i class="fa-solid fa-pen"></i> Edit</button>
+          ${m.status === 'pending' ? `<button class="btn btn-sm btn-primary" data-act="${esc(m.id)}">Activate</button>` : ''}
+        </td>
+      </tr>`).join('')
+    : '<tr><td colspan="7" style="text-align:center;color:var(--muted)">No matching members found.</td></tr>';
+}
+
+async function load() {
+  try {
+    [members, trainers, packages] = await Promise.all([API.get('/members'), API.get('/trainers'), API.get('/packages')]);
+    $('pk').innerHTML = packages.map(p => `<option value="${p.id}">${esc(p.name)} (${Number(p.price).toLocaleString()} ETB)</option>`).join('');
+    $('tr').innerHTML = '<option value="">No trainer</option>' + trainers.filter(t => t.active).map(t => `<option value="${t.id}">${esc(t.name)} (${esc(t.spec)})</option>`).join('');
+    render();
+    if (location.hash === '#register') openAdd();
+  } catch (err) {
+    toast(err.message, true);
+  }
+}
+
+function openAdd() {
+  editing = null;
+  $('mTitle').textContent = 'Register member';
+  $('mForm').reset();
+  $('st').value = new Date().toISOString().slice(0, 10);
+  $('pkgRow').style.display = '';
+  $('mModal').classList.add('open');
+}
+
+function openEdit(m) {
+  editing = m.id;
+  $('mTitle').textContent = 'Edit member (' + m.id + ')';
+  $('fn').value = m.name;
+  $('ph').value = m.phone;
+  $('gd').value = m.gender;
+  $('em').value = m.email || '';
+  $('tr').value = m.trainer_id || '';
+  $('pkgRow').style.display = 'none';
+  $('mModal').classList.add('open');
+}
+
+function openQR(m) {
+  $('pName').textContent = m.name;
+  $('pCode').textContent = m.id;
+  $('pPhone').textContent = m.phone;
+  $('pEmail').textContent = m.email || '-';
+  $('pGender').textContent = m.gender;
+  $('pPkg').textContent = m.pkg || '-';
+  $('pExp').textContent = fmtDate(m.expires);
+  $('pStatus').innerHTML = badge(m);
+  $('qrBox').innerHTML = '';
+  if (typeof QRCode !== 'undefined') new QRCode($('qrBox'), { text: m.id, width: 170, height: 170 });
+  $('qrModal').classList.add('open');
+}
+
+$('addBtn').onclick = openAdd;
+$('tableSearch').addEventListener('input', render);
+$('statusFilter').addEventListener('change', render);
+
+$('body').addEventListener('click', async e => {
+  const qr = e.target.closest('[data-qr]');
+  if (qr) { const m = members.find(x => x.id === qr.dataset.qr); if (m) openQR(m); return; }
+  const ed = e.target.closest('[data-edit]');
+  if (ed) { const m = members.find(x => x.id === ed.dataset.edit); if (m) openEdit(m); return; }
+  const ac = e.target.closest('[data-act]');
+  if (ac) {
+    try {
+      await API.post('/members/' + encodeURIComponent(ac.dataset.act) + '/activate');
+      toast('Member activated');
+      load();
+    } catch (err) { toast(err.message, true); }
+  }
+});
+
+$('mForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!validateForm(e.target)) return;
+  const btn = $('saveBtn'); btn.disabled = true;
+  try {
+    if (editing) {
+      await API.put('/members/' + encodeURIComponent(editing), {
+        name: $('fn').value.trim(),
+        phone: $('ph').value.trim(),
+        gender: $('gd').value,
+        email: $('em').value.trim() || null,
+        trainer_id: $('tr').value ? Number($('tr').value) : null
+      });
+      $('mModal').classList.remove('open');
+      toast('Member updated');
+    } else {
+      const r = await API.post('/members', {
+        name: $('fn').value.trim(),
+        phone: $('ph').value.trim(),
+        gender: $('gd').value,
+        email: $('em').value.trim() || null,
+        package_id: Number($('pk').value),
+        start: $('st').value,
+        trainer_id: $('tr').value ? Number($('tr').value) : null
+      });
+      $('mModal').classList.remove('open');
+      $('pwId').textContent = r.id;
+      $('pwVal').textContent = r.temp_password;
+      $('pwModal').classList.add('open');
+    }
+    load();
+  } catch (err) {
+    toast(err.message, true);
+  } finally { btn.disabled = false; }
+});
+
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('.modal').classList.remove('open')));
+if (API.guard(['receptionist', 'admin'])) { API.fillUser(); load(); }
+</script>
+</body></html>

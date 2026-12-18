@@ -3,8 +3,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import Member, Package, User
-from ..schemas import LoginIn, PasswordChange, RegisterIn
+from ..models import Member, Package, Receptionist, User
+from ..schemas import LoginIn, PasswordChange, ProfileUpdateIn, RegisterIn
 from ..security import (create_access_token, get_current_user, hash_password, verify_password)
 from ..services import digits, next_code
 
@@ -17,6 +17,11 @@ def user_out(u: User, db: Session) -> dict:
     if u.role == "member":
         m = db.scalar(select(Member).where(Member.user_id == u.id))
         out["member_id"] = m.code if m else None
+    elif u.role == "receptionist":
+        r = db.scalar(select(Receptionist).where(Receptionist.user_id == u.id))
+        if r:
+            out["phone"] = r.phone
+            out["shift"] = r.shift
     return out
 
 
@@ -64,6 +69,18 @@ def register(data: RegisterIn, db: Session = Depends(get_db)):
 
 @router.get("/me")
 def me(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return user_out(user, db)
+
+
+@router.put("/me")
+def update_me(data: ProfileUpdateIn, user: User = Depends(get_current_user),
+              db: Session = Depends(get_db)):
+    user.name = data.name.strip()
+    if user.role == "receptionist" and data.phone:
+        r = db.scalar(select(Receptionist).where(Receptionist.user_id == user.id))
+        if r:
+            r.phone = data.phone.strip()
+    db.commit()
     return user_out(user, db)
 
 

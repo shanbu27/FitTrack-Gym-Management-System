@@ -53,7 +53,9 @@ document.querySelectorAll('#roles button').forEach(b => b.addEventListener('clic
 }));
 
 function go(user) {
-  location.href = user.role === 'member' ? 'member/dashboard.html' : 'admin/dashboard.html';
+  if (user.role === 'member') location.href = 'member/dashboard.html';
+  else if (user.role === 'receptionist') location.href = 'receptionist/dashboard.html';
+  else location.href = 'admin/dashboard.html';
 }
 
 $('loginForm').addEventListener('submit', async e => {

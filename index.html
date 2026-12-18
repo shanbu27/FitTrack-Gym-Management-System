@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FitTrack | Transform Your Fitness Journey</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="assets/css/style.css">
+<style>
+html{scroll-behavior:smooth}
+.site-nav{position:sticky;top:0;z-index:45;background:rgba(15,16,18,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav-wrap{max-width:1200px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.nav-links{display:flex;align-items:center;gap:24px}
+.nav-links a{color:var(--muted);font-weight:500;transition:.2s}
+.nav-links a:hover{color:var(--accent)}
+.nav-actions{display:flex;align-items:center;gap:10px}
+.mobile-toggle{display:none}
+.hero-sec{position:relative;min-height:82vh;display:flex;align-items:center;background:linear-gradient(105deg,rgba(15,16,18,.94) 38%,rgba(15,16,18,.68)),url('https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1600&q=80') center/cover no-repeat;border-bottom:1px solid var(--line)}
+.container{max-width:1200px;margin:0 auto;padding:72px 24px}
+.hero-inner{max-width:680px}
+.hero-tag{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:99px;background:rgba(255,106,26,.14);color:var(--accent);font-size:13px;font-weight:600;margin-bottom:18px}
+.hero-inner h1{font-size:clamp(42px,6vw,72px);line-height:1.02;letter-spacing:.6px;margin-bottom:16px}
+.hero-inner p{font-size:18px;color:var(--muted);max-width:560px;margin-bottom:28px}
+.hero-btns{display:flex;gap:12px;flex-wrap:wrap}
+.sec-head{text-align:center;max-width:640px;margin:0 auto 42px}
+.sec-head .eyebrow{color:var(--accent);font-size:13px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;margin-bottom:6px}
+.sec-head h2{font-size:clamp(30px,4vw,42px);margin-bottom:8px}
+.sec-head p{color:var(--muted)}
+.about-grid{display:grid;grid-template-columns:1.05fr 1fr;gap:32px;align-items:center}
+.about-img{border-radius:14px;overflow:hidden;border:1px solid var(--line);aspect-ratio:4/3}
+.about-img img{width:100%;height:100%;object-fit:cover;display:block}
+.fac-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px}
+.fac-item{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px;transition:.2s}
+.fac-item:hover{border-color:var(--accent);transform:translateY(-2px)}
+.fac-item i{color:var(--accent);font-size:18px;margin-bottom:6px}
+.plans-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:20px}
+.plan-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:26px;display:flex;flex-direction:column;transition:.25s}
+.plan-card:hover{border-color:var(--accent);transform:translateY(-4px)}
+.plan-card.featured{border-color:var(--accent);background:linear-gradient(180deg,rgba(255,106,26,.1),var(--panel) 45%)}
+.plan-price{font-family:var(--head);font-size:44px;font-weight:700;margin:10px 0 4px}
+.plan-price small{font-size:16px;color:var(--muted);font-weight:500}
+.plan-list{list-style:none;margin:18px 0 24px;display:grid;gap:10px;color:var(--muted);flex:1}
+.plan-list li i{color:var(--ok);margin-right:8px}
+.trainers-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}
+.trainer-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;transition:.25s}
+.trainer-card:hover{border-color:var(--accent);transform:translateY(-4px)}
+.trainer-photo{height:210px;background:linear-gradient(145deg,#22242b,#141519);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.trainer-photo img{width:100%;height:100%;object-fit:cover;opacity:.85}
+.trainer-body{padding:20px}
+.trainer-spec{display:inline-block;background:rgba(255,106,26,.15);color:var(--accent);padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600;margin:6px 0 10px}
+.contact-grid{display:grid;grid-template-columns:1fr 1.2fr;gap:24px}
+.info-list{display:grid;gap:16px;margin-top:18px}
+.info-row{display:flex;gap:14px;align-items:flex-start}
+.info-ico{width:40px;height:40px;border-radius:10px;background:rgba(255,106,26,.14);color:var(--accent);display:grid;place-items:center;flex-shrink:0}
+footer{background:var(--panel);border-top:1px solid var(--line);padding:48px 24px 24px}
+.foot-grid{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:28px}
+.foot-links{display:grid;gap:8px;color:var(--muted)}
+.foot-links a:hover{color:var(--accent)}
+.socials{display:flex;gap:10px;margin-top:14px}
+.socials a{width:36px;height:36px;border-radius:8px;background:var(--panel-2);border:1px solid var(--line);display:grid;place-items:center;color:var(--muted)}
+.socials a:hover{border-color:var(--accent);color:var(--accent)}
+.foot-bottom{max-width:1200px;margin:28px auto 0;padding-top:18px;border-top:1px solid var(--line);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;color:var(--muted);font-size:14px}
+@media(max-width:900px){
+  .mobile-toggle{display:inline-flex}
+  .nav-links,.nav-actions{display:none}
+  .site-nav.open .nav-links{display:flex;flex-direction:column;position:absolute;top:100%;left:0;right:0;background:var(--panel);border-bottom:1px solid var(--line);padding:16px 24px;align-items:flex-start}
+  .site-nav.open .nav-actions{display:flex;position:absolute;top:calc(100% + 190px);left:0;right:0;background:var(--panel);padding:0 24px 18px;border-bottom:1px solid var(--line)}
+  .about-grid,.contact-grid,.foot-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<header class="site-nav" id="siteNav">
+  <div class="nav-wrap">
+    <a href="#home" class="brand" style="padding:0"><i class="fa-solid fa-dumbbell"></i> FitTrack</a>
+    <nav class="nav-links">
+      <a href="#home">Home</a>
+      <a href="#about">About Us</a>
+      <a href="#plans">Membership Plans</a>
+      <a href="#trainers">Trainers</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <div class="nav-actions">
+      <button class="btn" id="openLoginBtn"><i class="fa-solid fa-right-to-bracket"></i> Login</button>
+      <button class="btn btn-primary" id="openRegBtn"><i class="fa-solid fa-user-plus"></i> Join Now</button>
+    </div>
+    <button class="btn mobile-toggle" id="mobBtn" aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
+  </div>
+</header>
+
+<section class="hero-sec" id="home">
+  <div class="container">
+    <div class="hero-inner">
+      <div class="hero-tag"><i class="fa-solid fa-bolt"></i> Strength • Conditioning • Coaching</div>
+      <h1>TRANSFORM YOUR FITNESS JOURNEY</h1>
+      <p>Build strength, improve your health, and achieve your fitness goals with FitTrack.</p>
+      <div class="hero-btns">
+        <button class="btn btn-primary" id="heroJoinBtn"><i class="fa-solid fa-user-plus"></i> Join Now</button>
+        <a class="btn" href="#plans"><i class="fa-solid fa-id-card"></i> Explore Memberships</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="about" style="border-bottom:1px solid var(--line)">
+  <div class="container">
+    <div class="about-grid">
+      <div class="about-img">
+        <img src="https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=1000&q=80" alt="FitTrack Gym Training Floor">
+      </div>
+      <div>
+        <div class="eyebrow" style="color:var(--accent);font-size:13px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase">About FitTrack</div>
+        <h2 style="font-size:38px;margin:6px 0 12px">Built for Real Progress</h2>
+        <p style="color:var(--muted);margin-bottom:12px">FitTrack combines modern training equipment, certified coaches, and seamless digital member tracking so every workout counts.</p>
+        <p style="color:var(--muted)"><strong>Our Mission:</strong> Make structured strength and conditioning accessible to everyone. <strong>Our Vision:</strong> Empower a healthier, stronger community with transparent plans and personalized guidance.</p>
+        <div class="fac-grid">
+          <div class="fac-item"><i class="fa-solid fa-dumbbell"></i><h3>Strength Zone</h3><p class="sub" style="color:var(--muted);font-size:14px">Free weights, racks &amp; Olympic bars</p></div>
+          <div class="fac-item"><i class="fa-solid fa-heart-pulse"></i><h3>Cardio Deck</h3><p class="sub" style="color:var(--muted);font-size:14px">Treadmills, bikes &amp; HIIT turf</p></div>
+          <div class="fac-item"><i class="fa-solid fa-user-check"></i><h3>Expert Coaches</h3><p class="sub" style="color:var(--muted);font-size:14px">Tailored programs &amp; form guidance</p></div>
+          <div class="fac-item"><i class="fa-solid fa-qrcode"></i><h3>QR Check-in</h3><p class="sub" style="color:var(--muted);font-size:14px">Fast front-desk access &amp; tracking</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="plans" style="border-bottom:1px solid var(--line);background:rgba(23,24,28,.45)">
+  <div class="container">
+    <div class="sec-head">
+      <div class="eyebrow">Membership Plans</div>
+      <h2>Choose Your Plan</h2>
+      <p>Flexible memberships fetched live from our gym system. Transparent pricing in Ethiopian Birr (ETB).</p>
+    </div>
+    <div class="plans-grid" id="plansGrid">
+      <div class="card" style="text-align:center;color:var(--muted)">Loading membership plans...</div>
+    </div>
+  </div>
+</section>
+
+<section id="trainers" style="border-bottom:1px solid var(--line)">
+  <div class="container">
+    <div class="sec-head">
+      <div class="eyebrow">Our Team</div>
+      <h2>Meet Our Trainers</h2>
+      <p>Work with active certified coaches ready to guide your strength, cardio, and conditioning goals.</p>
+    </div>
+    <div class="trainers-grid" id="trainersGrid">
+      <div class="card" style="text-align:center;color:var(--muted)">Loading active trainers...</div>
+    </div>
+  </div>
+</section>
+
+<section id="contact">
+  <div class="container">
+    <div class="sec-head">
+      <div class="eyebrow">Get In Touch</div>
+      <h2>Contact Us</h2>
+      <p>Questions about memberships or personal training? Reach out or visit us at the gym.</p>
+    </div>
+    <div class="contact-grid">
+      <div class="card">
+        <h2>Gym Information</h2>
+        <div class="info-list">
+          <div class="info-row"><div class="info-ico"><i class="fa-solid fa-location-dot"></i></div><div><strong>Address</strong><div style="color:var(--muted)" id="gAddress">Wolkite, Ethiopia</div></div></div>
+          <div class="info-row"><div class="info-ico"><i class="fa-solid fa-phone"></i></div><div><strong>Phone</strong><div style="color:var(--muted)" id="gPhone">0911 000 000</div></div></div>
+          <div class="info-row"><div class="info-ico"><i class="fa-solid fa-envelope"></i></div><div><strong>Email</strong><div style="color:var(--muted)" id="gEmail">info@fittrack.local</div></div></div>
+          <div class="info-row"><div class="info-ico"><i class="fa-solid fa-clock"></i></div><div><strong>Opening Hours</strong><div style="color:var(--muted)">Mon – Sat: 6:00 AM – 10:00 PM<br>Sunday: 8:00 AM – 6:00 PM</div></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2 style="margin-bottom:14px">Send a Message</h2>
+        <form id="contactForm" novalidate>
+          <div class="form-row">
+            <div class="field"><label for="cName">Your Name</label><input class="input" id="cName" minlength="2" required><div class="error">Enter your name (min 2 characters).</div></div>
+            <div class="field"><label for="cEmail">Email Address</label><input class="input" id="cEmail" type="email" required><div class="error">Enter a valid email address.</div></div>
+          </div>
+          <div class="field"><label for="cMsg">Message</label><textarea class="input" id="cMsg" rows="4" minlength="10" required placeholder="How can we help you?"></textarea><div class="error">Enter a message (at least 10 characters).</div></div>
+          <button class="btn btn-primary" type="submit"><i class="fa-solid fa-paper-plane"></i> Send Message</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="foot-grid">
+    <div>
+      <div class="brand" style="padding:0 0 10px"><i class="fa-solid fa-dumbbell"></i> FitTrack</div>
+      <p style="color:var(--muted);max-width:340px">Every check-in. Every birr. One place. Your partner in strength, conditioning, and measurable fitness results.</p>
+      <div class="socials">
+        <a href="#contact" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>
+        <a href="#contact" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
+        <a href="#contact" aria-label="Telegram"><i class="fa-brands fa-telegram"></i></a>
+      </div>
+    </div>
+    <div>
+      <h3 style="margin-bottom:12px">Quick Links</h3>
+      <div class="foot-links">
+        <a href="#home">Home</a>
+        <a href="#about">About Us</a>
+        <a href="#plans">Membership Plans</a>
+        <a href="#trainers">Trainers</a>
+        <a href="#contact">Contact</a>
+      </div>
+    </div>
+    <div>
+      <h3 style="margin-bottom:12px">Contact</h3>
+      <div class="foot-links">
+        <span id="fAddress">Wolkite, Ethiopia</span>
+        <span id="fPhone">0911 000 000</span>
+        <span id="fEmail">info@fittrack.local</span>
+      </div>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <span>&copy; 2026 FitTrack Gym. All rights reserved.</span>
+    <span>Powered by FitTrack</span>
+  </div>
+</footer>
+
+<!-- Login Modal -->
+<div class="modal" id="loginModal"><div class="modal-box" style="max-width:420px">
+  <div class="card-head"><h2>Sign in to FitTrack</h2><button class="btn btn-sm" data-close><i class="fa-solid fa-xmark"></i></button></div>
+  <form id="loginForm" novalidate>
+    <div class="role-tabs" id="loginRoles">
+      <button type="button" class="active" data-role="member">Member</button>
+      <button type="button" data-role="receptionist">Reception</button>
+      <button type="button" data-role="admin">Admin</button>
+    </div>
+    <input type="hidden" id="lRole" value="member">
+    <div class="field"><label for="lIdent">Email, Member ID or Phone</label><input class="input" id="lIdent" autocomplete="username" required><div class="error">Enter your email, member ID or phone.</div></div>
+    <div class="field"><label for="lPass">Password</label><input class="input" id="lPass" type="password" autocomplete="current-password" required><div class="error">Enter your password.</div></div>
+    <button class="btn btn-primary" id="lBtn" type="submit" style="width:100%;justify-content:center">Sign in</button>
+  </form>
+</div></div>
+
+<!-- Member Registration Modal -->
+<div class="modal" id="regModal"><div class="modal-box">
+  <div class="card-head"><h2>Join FitTrack</h2><button class="btn btn-sm" data-close><i class="fa-solid fa-xmark"></i></button></div>
+  <form id="regForm" novalidate>
+    <div class="field"><label for="rName">Full Name</label><input class="input" id="rName" minlength="2" required><div class="error">Enter your full name.</div></div>
+    <div class="form-row">
+      <div class="field"><label for="rPhone">Phone Number</label><input class="input" id="rPhone" type="tel" minlength="7" required><div class="error">Enter a valid phone number.</div></div>
+      <div class="field"><label for="rGender">Gender</label><select class="input" id="rGender"><option value="Female">Female</option><option value="Male">Male</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label for="rEmail">Email (optional)</label><input class="input" id="rEmail" type="email"><div class="error">Enter a valid email address.</div></div>
+      <div class="field"><label for="rPkg">Membership Plan</label><select class="input" id="rPkg" required></select></div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label for="rPass">Password (min 8 chars)</label><input class="input" id="rPass" type="password" minlength="8" required><div class="error">Password must be at least 8 characters.</div></div>
+      <div class="field"><label for="rPass2">Confirm Password</label><input class="input" id="rPass2" type="password" minlength="8" required><div class="error">Confirm your password.</div></div>
+    </div>
+    <button class="btn btn-primary" id="rBtn" type="submit" style="width:100%;justify-content:center">Create Member Account</button>
+  </form>
+  <div id="regSuccess" style="display:none;text-align:center;padding:12px 0">
+    <i class="fa-solid fa-circle-check" style="font-size:42px;color:var(--ok);margin-bottom:10px"></i>
+    <h3>Registration Successful!</h3>
+    <p style="color:var(--muted);margin:8px 0">Your Member ID is <strong id="newCode" style="color:var(--accent)"></strong>. Pay at the reception desk to activate your membership.</p>
+    <button class="btn btn-primary" data-close style="margin-top:10px">Done</button>
+  </div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+<script src="assets/js/app.js"></script>
+<script src="assets/js/api.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = API.esc;
+const TRAINER_PHOTOS = [
+  'https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?auto=format&fit=crop&w=700&q=80',
+  'https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=700&q=80',
+  'https://images.unsplash.com/photo-1549476464-37392f717541?auto=format&fit=crop&w=700&q=80'
+];
+
+function planBenefits(days) {
+  const base = ['Full gym floor & cardio access', 'QR code check-in & attendance tracking', 'Locker room & shower facilities'];
+  if (days >= 90) base.push('Priority trainer consultation');
+  if (days >= 365) base.push('Best annual value & body progress review');
+  return base;
+}
+
+function redirectUser(u) {
+  if (u.role === 'admin') location.href = 'admin/dashboard.html';
+  else if (u.role === 'receptionist') location.href = 'receptionist/dashboard.html';
+  else location.href = 'member/dashboard.html';
+}
+
+async function loadPublicData() {
+  try {
+    const d = await API.get('/public/home');
+    const pkgs = d.packages || [];
+    $('plansGrid').innerHTML = pkgs.length
+      ? pkgs.map((p, i) => `
+          <div class="plan-card ${i === 1 ? 'featured' : ''}">
+            <h3>${esc(p.name)}</h3>
+            <div class="plan-price">${Number(p.price).toLocaleString()} <small>ETB</small></div>
+            <div style="color:var(--muted);font-size:14px">${p.days} days full access</div>
+            <ul class="plan-list">${planBenefits(p.days).map(b => `<li><i class="fa-solid fa-check"></i>${esc(b)}</li>`).join('')}</ul>
+            <button class="btn ${i === 1 ? 'btn-primary' : ''}" data-join-pkg="${p.id}" style="justify-content:center">Join Now</button>
+          </div>`).join('')
+      : '<div class="card" style="text-align:center;color:var(--muted)">No membership plans configured yet.</div>';
+
+    $('rPkg').innerHTML = pkgs.map(p => `<option value="${p.id}">${esc(p.name)} — ${Number(p.price).toLocaleString()} ETB</option>`).join('');
+
+    const tr = d.trainers || [];
+    $('trainersGrid').innerHTML = tr.length
+      ? tr.map((t, i) => `
+          <div class="trainer-card">
+            <div class="trainer-photo"><img src="${TRAINER_PHOTOS[i % TRAINER_PHOTOS.length]}" alt="${esc(t.name)}"></div>
+            <div class="trainer-body">
+              <h3>${esc(t.name)}</h3>
+              <span class="trainer-spec">${esc(t.spec)}</span>
+              <p style="color:var(--muted);font-size:14px;margin-bottom:10px">${esc(t.bio || 'Certified FitTrack coach.')}</p>
+              <div style="font-size:13px;color:var(--muted);display:grid;gap:4px">
+                <div><i class="fa-regular fa-clock"></i> ${esc(t.schedule || 'Flexible schedule')} (${t.years} yrs exp)</div>
+                ${t.phone ? `<div><i class="fa-solid fa-phone"></i> ${esc(t.phone)}</div>` : ''}
+              </div>
+            </div>
+          </div>`).join('')
+      : '<div class="card" style="text-align:center;color:var(--muted)">No active trainers available right now.</div>';
+
+    if (d.gym) {
+      $('gAddress').textContent = $('fAddress').textContent = d.gym.address;
+      $('gPhone').textContent = $('fPhone').textContent = d.gym.phone;
+      $('gEmail').textContent = $('fEmail').textContent = d.gym.email;
+    }
+  } catch (err) {
+    $('plansGrid').innerHTML = `<div class="card" style="text-align:center;color:var(--bad)">${esc(err.message)}</div>`;
+    $('trainersGrid').innerHTML = `<div class="card" style="text-align:center;color:var(--bad)">${esc(err.message)}</div>`;
+  }
+}
+
+$('mobBtn').onclick = () => $('siteNav').classList.toggle('open');
+document.querySelectorAll('.nav-links a').forEach(a => a.addEventListener('click', () => $('siteNav').classList.remove('open')));
+
+function openReg(pkgId) {
+  $('regForm').style.display = '';
+  $('regSuccess').style.display = 'none';
+  $('regForm').reset();
+  if (pkgId) $('rPkg').value = String(pkgId);
+  $('regModal').classList.add('open');
+}
+
+$('openLoginBtn').onclick = () => $('loginModal').classList.add('open');
+$('openRegBtn').onclick = () => openReg();
+$('heroJoinBtn').onclick = () => openReg();
+$('plansGrid').addEventListener('click', e => {
+  const b = e.target.closest('[data-join-pkg]');
+  if (b) openReg(b.dataset.joinPkg);
+});
+
+document.querySelectorAll('#loginRoles button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#loginRoles button').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  $('lRole').value = b.dataset.role;
+}));
+
+$('loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!validateForm(e.target)) return;
+  const btn = $('lBtn'), tab = $('lRole').value;
+  btn.disabled = true;
+  try {
+    const data = await API.login($('lIdent').value.trim(), $('lPass').value);
+    if (data.user.role !== tab) {
+      API.clear();
+      return toast('Account does not match the selected role tab.', true);
+    }
+    redirectUser(data.user);
+  } catch (err) { toast(err.message, true); }
+  finally { btn.disabled = false; }
+});
+
+$('regForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!validateForm(e.target)) return;
+  if ($('rPass').value !== $('rPass2').value) return toast('Passwords do not match.', true);
+  const btn = $('rBtn'); btn.disabled = true;
+  try {
+    const res = await API.post('/auth/register', {
+      name: $('rName').value.trim(),
+      phone: $('rPhone').value.trim(),
+      gender: $('rGender').value,
+      email: $('rEmail').value.trim() || null,
+      package_id: $('rPkg').value ? Number($('rPkg').value) : null,
+      password: $('rPass').value
+    });
+    $('newCode').textContent = res.member_id;
+    $('regForm').style.display = 'none';
+    $('regSuccess').style.display = 'block';
+    toast('Registration successful!');
+  } catch (err) { toast(err.message, true); }
+  finally { btn.disabled = false; }
+});
+
+$('contactForm').addEventListener('submit', e => {
+  e.preventDefault();
+  if (!validateForm(e.target)) return;
+  e.target.reset();
+  toast('Message sent! Our team will contact you shortly.');
+});
+
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('.modal').classList.remove('open')));
+loadPublicData();
+</script>
+</body>
+</html>

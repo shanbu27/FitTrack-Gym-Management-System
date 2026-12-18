@@ -90,15 +90,53 @@ class Subscription(Base):
 class Payment(Base):
     __tablename__ = "payments"
     id: Mapped[int] = mapped_column(primary_key=True)
-    receipt_no: Mapped[str | None] = mapped_column(String(12), unique=True)
+    receipt_no: Mapped[str | None] = mapped_column(String(20), unique=True)
+    tx_ref: Mapped[str | None] = mapped_column(String(64), unique=True, index=True)
+    chapa_ref: Mapped[str | None] = mapped_column(String(64))
     member_id: Mapped[int] = mapped_column(ForeignKey("members.id"))
     package_id: Mapped[int | None] = mapped_column(ForeignKey("packages.id"))
-    method: Mapped[str] = mapped_column(String(20))  # cash|telebirr|cbe|bank
+    method: Mapped[str] = mapped_column(String(20))  # cash|telebirr|cbe|bank|chapa
     amount: Mapped[float] = mapped_column(Numeric(10, 2))
+    currency: Mapped[str] = mapped_column(String(10), default="ETB")
+    status: Mapped[str] = mapped_column(String(20), default="paid")  # pending|paid|failed|cancelled
     paid_on: Mapped[date] = mapped_column(Date, default=date.today)
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime)
+    gateway_response: Mapped[str | None] = mapped_column(Text)
+    recorded_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    activated_sub_id: Mapped[int | None] = mapped_column(ForeignKey("subscriptions.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
 
     member: Mapped[Member] = relationship()
     package: Mapped[Package | None] = relationship()
+    recorded_by: Mapped[User | None] = relationship(foreign_keys=[recorded_by_id])
+
+
+class PaymentCorrection(Base):
+    __tablename__ = "payment_corrections"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    payment_id: Mapped[int] = mapped_column(ForeignKey("payments.id"))
+    requested_by_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    approved_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    requested_amount: Mapped[float] = mapped_column(Numeric(10, 2))
+    reason: Mapped[str] = mapped_column(String(300))
+    status: Mapped[str] = mapped_column(String(20), default="pending")  # pending|approved|rejected
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+    payment: Mapped[Payment] = relationship()
+    requested_by: Mapped[User] = relationship(foreign_keys=[requested_by_id])
+    approved_by: Mapped[User | None] = relationship(foreign_keys=[approved_by_id])
+
+
+class PaymentAuditLog(Base):
+    __tablename__ = "payment_audit_logs"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    payment_id: Mapped[int | None] = mapped_column(ForeignKey("payments.id"))
+    actor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    action: Mapped[str] = mapped_column(String(40))
+    details: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
 
 class Attendance(Base):

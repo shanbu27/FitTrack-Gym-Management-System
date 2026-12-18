@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memberships | FitTrack</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><i class="fa-solid fa-dumbbell"></i> FitTrack</div>
+  <nav class="nav">
+    <a href="dashboard.html"><i class="fa-solid fa-gauge"></i> Dashboard</a>
+    <a href="members.html"><i class="fa-solid fa-users"></i> Members</a>
+    <a href="members.html#register"><i class="fa-solid fa-user-plus"></i> Register Member</a>
+    <a href="memberships.html" class="active"><i class="fa-solid fa-id-card"></i> Memberships</a>
+    <a href="payments.html"><i class="fa-solid fa-money-bill-wave"></i> Payments</a>
+    <div class="group">Front Desk</div>
+    <a href="attendance.html"><i class="fa-solid fa-qrcode"></i> QR Check-in</a>
+    <a href="attendance-history.html"><i class="fa-solid fa-clipboard-list"></i> Attendance</a>
+    <div class="group">Account</div>
+    <a href="profile.html"><i class="fa-solid fa-user"></i> My Profile</a>
+    <a href="../login.html" onclick="API.clear()"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+  </nav>
+</aside>
+<main class="main">
+<header class="topbar">
+  <div style="display:flex;align-items:center;gap:12px">
+    <button class="btn menu-btn" data-menu aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
+    <div><h1>Memberships</h1><div class="sub">Assign plans, renew memberships and monitor expiry dates</div></div>
+  </div>
+  <div class="user"><div style="text-align:right"><strong id="uName">Receptionist</strong><div class="sub" id="uId"></div></div><div class="avatar" id="uAvatar">R</div></div>
+</header>
+
+<section class="stats" id="pkgStats"></section>
+
+<section class="card">
+  <div class="toolbar">
+    <input class="input" id="search" placeholder="Search by member name or ID" aria-label="Search">
+    <select class="input" id="filter" style="max-width:190px">
+      <option value="">All memberships</option>
+      <option value="active">Active</option>
+      <option value="soon">Expiring soon (7d)</option>
+      <option value="expired">Expired</option>
+    </select>
+    <button class="btn btn-primary" id="assignBtn" style="margin-left:auto"><i class="fa-solid fa-id-card"></i> Assign / Renew</button>
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Member</th><th>Plan</th><th>Start date</th><th>Expiry date</th><th>Status</th><th>Action</th></tr></thead>
+    <tbody id="body"><tr><td colspan="6" style="text-align:center;color:var(--muted)">Loading...</td></tr></tbody>
+  </table></div>
+</section>
+</main>
+</div>
+
+<div class="modal" id="subModal"><div class="modal-box">
+  <div class="card-head"><h2>Assign or renew membership</h2><button class="btn btn-sm" data-close><i class="fa-solid fa-xmark"></i></button></div>
+  <form id="subForm">
+    <div class="field"><label for="sMember">Member</label><select class="input" id="sMember" required></select></div>
+    <div class="field"><label for="sPkg">Membership plan</label><select class="input" id="sPkg" required></select></div>
+    <div class="field"><label for="sStart">Start date</label><input class="input" id="sStart" type="date" required></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button type="button" class="btn" data-close>Cancel</button>
+      <button type="submit" class="btn btn-primary" id="saveSub">Save membership</button>
+    </div>
+  </form>
+</div></div>
+
+<div class="toast" id="toast"></div>
+<script src="../assets/js/app.js"></script>
+<script src="../assets/js/api.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = API.esc;
+const fmtDate = s => s ? new Date(s + 'T00:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '-';
+let subs = [], members = [], packages = [];
+
+function badge(s) {
+  if (s.status === 'expired') return '<span class="badge bad">Expired</span>';
+  if (s.days_left != null && s.days_left <= 7) return '<span class="badge warn">' + (s.days_left === 0 ? 'Expires today' : 'Expires in ' + s.days_left + 'd') + '</span>';
+  return '<span class="badge ok">Active</span>';
+}
+
+function render() {
+  const q = $('search').value.trim().toLowerCase();
+  const f = $('filter').value;
+  const rows = subs.filter(s => {
+    const matchQ = !q || (s.member + ' ' + s.member_id + ' ' + s.pkg).toLowerCase().includes(q);
+    if (!matchQ) return false;
+    if (f === 'active') return s.status === 'active';
+    if (f === 'expired') return s.status === 'expired';
+    if (f === 'soon') return s.status === 'active' && s.days_left != null && s.days_left <= 7;
+    return true;
+  });
+  $('body').innerHTML = rows.length
+    ? rows.map(s => `<tr>
+        <td>${esc(s.member)} <small style="color:var(--muted)">${esc(s.member_id)}</small></td>
+        <td>${esc(s.pkg)}</td>
+        <td>${fmtDate(s.start)}</td>
+        <td>${fmtDate(s.end)}</td>
+        <td>${badge(s)}</td>
+        <td><button class="btn btn-sm" data-renew="${esc(s.member_id)}"><i class="fa-solid fa-rotate"></i> Renew</button></td>
+      </tr>`).join('')
+    : '<tr><td colspan="6" style="text-align:center;color:var(--muted)">No matching memberships found.</td></tr>';
+}
+
+async function load() {
+  try {
+    [subs, members, packages] = await Promise.all([API.get('/subscriptions'), API.get('/members'), API.get('/packages')]);
+    $('pkgStats').innerHTML = packages.map(p => `<div class="stat"><div class="label">${esc(p.name)} (${p.days} days)</div><div class="value">${Number(p.price).toLocaleString()} <small>ETB</small></div></div>`).join('');
+    $('sMember').innerHTML = members.map(m => `<option value="${esc(m.id)}">${esc(m.name)} (${esc(m.id)})</option>`).join('');
+    $('sPkg').innerHTML = packages.map(p => `<option value="${p.id}">${esc(p.name)} - ${Number(p.price).toLocaleString()} ETB</option>`).join('');
+    render();
+  } catch (err) {
+    toast(err.message, true);
+  }
+}
+
+function openModal(memberId) {
+  $('sStart').value = new Date().toISOString().slice(0, 10);
+  if (memberId) $('sMember').value = memberId;
+  $('subModal').classList.add('open');
+}
+
+$('assignBtn').onclick = () => openModal();
+$('search').addEventListener('input', render);
+$('filter').addEventListener('change', render);
+$('body').addEventListener('click', e => {
+  const b = e.target.closest('[data-renew]');
+  if (b) openModal(b.dataset.renew);
+});
+
+$('subForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('saveSub').disabled = true;
+  try {
+    await API.post('/subscriptions', {
+      member_id: $('sMember').value,
+      package_id: Number($('sPkg').value),
+      start: $('sStart').value
+    });
+    $('subModal').classList.remove('open');
+    toast('Membership assigned');
+    load();
+  } catch (err) {
+    toast(err.message, true);
+  } finally { $('saveSub').disabled = false; }
+});
+
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('.modal').classList.remove('open')));
+if (API.guard(['receptionist', 'admin'])) { API.fillUser(); load(); }
+</script>
+</body></html>

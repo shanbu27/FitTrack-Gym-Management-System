@@ -72,7 +72,19 @@ def workout_out(w) -> dict:
 
 def payment_out(p) -> dict:
     return {
-        "no": p.receipt_no, "date": str(p.paid_on), "member_id": p.member.code,
-        "member": p.member.user.name, "pkg": p.package.name if p.package else "",
-        "method": p.method, "amt": float(p.amount),
+        "id": p.id,
+        "no": p.receipt_no or p.tx_ref or f"P-{p.id:04d}",
+        "tx_ref": p.tx_ref or p.receipt_no,
+        "chapa_ref": p.chapa_ref,
+        "date": str(p.paid_on),
+        "member_id": p.member.code,
+        "member": p.member.user.name,
+        "pkg": p.package.name if p.package else "",
+        "package_id": p.package_id,
+        "method": p.method,
+        "amt": float(p.amount),
+        "currency": p.currency or "ETB",
+        "status": p.status or "paid",
+        "verified_at": p.verified_at.isoformat(timespec="seconds") if p.verified_at else None,
+        "recorded_by": p.recorded_by.name if p.recorded_by else None,
     }

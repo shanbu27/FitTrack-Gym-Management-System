@@ -9,7 +9,6 @@
 <style>
 .w-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}
 </style>
-
 </head>
 <body>
 <div class="app">
@@ -46,42 +45,43 @@
 </section>
 <div class="w-grid" id="wGrid"></div>
 <section class="card" id="wEmpty" style="display:none;text-align:center;padding:32px 20px;color:var(--muted)"></section>
-
-<script src="../assets/js/data.js"></script>
-<script>
-const $ = id => document.getElementById(id);
-FT.fillUser();
-
-function render() {
-  const me = FT.currentMember();
-  if (!me) { $('wGrid').innerHTML = ''; $('wEmpty').style.display = 'block'; $('wEmpty').textContent = 'We could not find your member account. Ask the reception desk for help.'; return; }
-
-  const all = FT.getWorkouts().filter(w => w.members.includes(me.id));
-  const q = $('wSearch').value.toLowerCase().trim(), cat = $('wCategory').value;
-  const list = all.filter(w => w.name.toLowerCase().includes(q) && (!cat || w.category === cat));
-
-  $('wGrid').innerHTML = list.map(w =>
-    '<article class="card"><div class="card-head"><h2>' + FT.esc(w.name) + '</h2><span class="badge ' + (w.level === 'Beginner' ? 'ok' : 'warn') + '">' + FT.esc(w.level) + '</span></div>' +
-    '<p style="color:var(--muted);line-height:1.6;margin-bottom:12px">' + FT.esc(w.description) + '</p>' +
-    FT.row('Category', FT.esc(w.category)) + FT.row('Duration', w.duration + ' weeks') + FT.row('Trainer', FT.esc(w.trainer)) + '</article>').join('');
-
-  const empty = $('wEmpty');
-  if (list.length) { empty.style.display = 'none'; return; }
-  empty.style.display = 'block';
-  empty.innerHTML = all.length
-    ? 'No workouts match your search. Try a different name or clear the filter.'
-    : 'You have no workout plan yet. ' + (me.trainerId == null
-        ? 'Choose a trainer and they will build one for you. <br><a class="btn btn-primary" style="margin-top:14px" href="find-trainer.html">Find a trainer</a>'
-        : 'Your trainer will add one for you.');
-}
-
-$('wSearch').addEventListener('input', render);
-$('wCategory').addEventListener('change', render);
-window.addEventListener('storage', render);
-render();
-</script>
 </main>
 </div>
 <div class="toast" id="toast"></div>
 <script src="../assets/js/app.js"></script>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/ui.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = API.esc, row = UI.row;
+
+let all = [], trainerId = null, ready = false;
+function render() {
+  const q = $('wSearch').value.toLowerCase().trim(), cat = $('wCategory').value;
+  const list = all.filter(w => w.name.toLowerCase().includes(q) && (!cat || w.category === cat));
+  $('wGrid').innerHTML = list.map(w =>
+    '<article class="card"><div class="card-head"><h2>' + esc(w.name) + '</h2><span class="badge ' + (w.level === 'Beginner' ? 'ok' : 'warn') + '">' + esc(w.level) + '</span></div>' +
+    '<p style="color:var(--muted);line-height:1.6;margin-bottom:12px">' + esc(w.description) + '</p>' +
+    row('Category', esc(w.category)) + row('Duration', w.duration + ' weeks') + row('Trainer', esc(w.trainer || '-')) + '</article>').join('');
+  const empty = $('wEmpty');
+  if (!ready || list.length) { empty.style.display = 'none'; return; }
+  empty.style.display = 'block';
+  empty.innerHTML = all.length
+    ? 'No workouts match your search. Try a different name or clear the filter.'
+    : 'You have no workout plan yet. ' + (trainerId == null
+        ? 'Choose a trainer and they will build one for you. <br><a class="btn btn-primary" style="margin-top:14px" href="find-trainer.html">Find a trainer</a>'
+        : 'Your trainer will add one for you.');
+}
+async function load() {
+  try {
+    const [me, w] = await Promise.all([API.get('/me/profile'), API.get('/me/workouts')]);
+    all = w; trainerId = me.trainer_id; ready = true;
+    render();
+  } catch (err) { $('wEmpty').style.display = 'block'; $('wEmpty').textContent = err.message; }
+}
+$('wSearch').addEventListener('input', render);
+$('wCategory').addEventListener('change', render);
+
+if (API.guard(['member'])) { API.fillUser(); load(); }
+</script>
 </body></html>

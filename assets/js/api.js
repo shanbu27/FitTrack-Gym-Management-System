@@ -1,7 +1,8 @@
 // FitTrack API client: one place for the server address, the login session and errors.
 // Load it BEFORE your page script:  <script src="../assets/js/api.js"></script>
 const API = (() => {
-  const BASE = window.FITTRACK_API || 'http://127.0.0.1:8000';
+  const IS_LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
+  const BASE = window.FITTRACK_API || (IS_LOCAL ? 'http://127.0.0.1:8000' : 'https://fittrack-api.onrender.com');
   const KEY = 'fittrack_session';
   // Folder that holds login.html, worked out from where this script was loaded.
   const ROOT = document.currentScript ? new URL('../../', document.currentScript.src).href : '';
@@ -65,8 +66,20 @@ const API = (() => {
   }
 
   // Clicking any "Log out" link clears the saved session first.
+  // Receptionists do not see the admin-only pages in the menu.
   document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.sidebar a[href$="login.html"]').forEach(a => a.addEventListener('click', clear));
+    const s = session();
+    if (s && s.user.role === 'receptionist') {
+      document.querySelectorAll('.sidebar .nav a').forEach(a => {
+        if (/(receptionists|trainers|reports|settings)\.html$/.test(a.getAttribute('href') || '')) a.style.display = 'none';
+      });
+      document.querySelectorAll('.sidebar .nav .group').forEach(g => {   // hide a heading whose links are all hidden
+        let el = g.nextElementSibling, any = false;
+        while (el && !el.classList.contains('group')) { if (el.style.display !== 'none') any = true; el = el.nextElementSibling; }
+        if (!any) g.style.display = 'none';
+      });
+    }
   });
 
   return {

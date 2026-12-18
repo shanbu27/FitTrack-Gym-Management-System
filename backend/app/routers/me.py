@@ -16,7 +16,8 @@ router = APIRouter(prefix="/me", tags=["Member (my own data)"])
 def profile(m: Member = Depends(current_member)):
     out = member_out(m)
     t = m.trainer
-    out["trainer"] = {k: v for k, v in trainer_out(t).items() if k != "email"} if t else None
+    out["trainer"] = ({k: v for k, v in trainer_out(t).items() if k not in ("email", "members")}
+                      if t else None)
     return out
 
 
@@ -38,7 +39,8 @@ def my_attendance(m: Member = Depends(current_member), db: Session = Depends(get
 def my_workouts(m: Member = Depends(current_member), db: Session = Depends(get_db)):
     rows = db.scalars(select(Workout).join(workout_members, workout_members.c.workout_id == Workout.id)
                       .where(workout_members.c.member_id == m.id).order_by(Workout.id.desc()))
-    return [workout_out(w) for w in rows]
+    # A member sees the plan, never the list of other members who share it.
+    return [{k: v for k, v in workout_out(w).items() if k != "members"} for w in rows]
 
 
 @router.put("/trainer")

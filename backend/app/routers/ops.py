@@ -7,10 +7,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import Attendance, Member, Payment, Setting, Trainer, Workout
+from ..models import Attendance, Member, Package, Payment, Setting, Trainer, Workout
 from ..schemas import CheckInIn, SettingsIn, WorkoutIn
 from ..security import admin_only, staff, staff_or_trainer
-from ..services import member_out, member_status, workout_out
+from ..services import member_out, member_status, payment_out, workout_out
 
 router = APIRouter(tags=["Attendance, Workouts, Reports, Settings"])
 
@@ -44,6 +44,18 @@ def attendance_today(db: Session = Depends(get_db), _=Depends(staff)):
                       .order_by(Attendance.check_in.desc()))
     return [{"time": a.check_in.strftime("%H:%M"), "member_id": a.member.code,
              "name": a.member.user.name, "pkg": member_out(a.member)["pkg"]} for a in rows]
+
+
+@router.get("/attendance")
+def list_attendance(day: date | None = None, limit: int = 200,
+                    db: Session = Depends(get_db), _=Depends(staff)):
+    q = select(Attendance)
+    if day:
+        q = q.where(Attendance.day == day)
+    rows = db.scalars(q.order_by(Attendance.day.desc(), Attendance.check_in.desc()).limit(min(limit, 500)))
+    return [{"date": str(a.day), "time": a.check_in.strftime("%H:%M"),
+             "member_id": a.member.code, "name": a.member.user.name,
+             "pkg": member_out(a.member)["pkg"]} for a in rows]
 
 
 # ---------------- Workouts ----------------
@@ -93,7 +105,7 @@ def delete_workout(wid: int, db: Session = Depends(get_db), _=Depends(staff_or_t
 # ---------------- Dashboard & reports ----------------
 def revenue_between(db: Session, a: date, b: date) -> float:
     return float(sum(p.amount for p in db.scalars(
-        select(Payment).where(Payment.paid_on >= a, Payment.paid_on <= b))))
+        select(Payment).where(Payment.paid_on >= a, Payment.paid_on <= b, Payment.status == "paid"))))
 
 
 def attendance_count(db: Session, a: date, b: date) -> int:
@@ -104,17 +116,66 @@ def attendance_count(db: Session, a: date, b: date) -> int:
 def dashboard(db: Session = Depends(get_db), _=Depends(staff)):
     today = date.today()
     members = db.scalars(select(Member).order_by(Member.id.desc())).all()
-    states = [member_status(m) for m in members]
-    recent = []
-    for m in members[:4]:
-        o = member_out(m)
-        recent.append({"id": o["id"], "name": o["name"], "pkg": o["pkg"], "joined": o["joined"],
-                       "status": o["status"], "days_left": o["days_left"]})
+    outs = [member_out(m) for m in members]
+    states = [o["status"] for o in outs]
+    recent = [
+        {"id": o["id"], "name": o["name"], "pkg": o["pkg"], "joined": o["joined"],
+         "status": o["status"], "days_left": o["days_left"]}
+        for o in outs[:4]
+    ]
+
+    # 1. Last 12 months revenue (chronological)
+    monthly_revenue_12, cur = [], today.replace(day=1)
+    for _ in range(12):
+        monthly_revenue_12.insert(0, {
+            "label": cur.strftime("%b %y"),
+            "value": revenue_between(db, *month_range(cur.year, cur.month)),
+        })
+        cur = (cur - timedelta(days=1)).replace(day=1)
+
+    # 2. Membership expiry notifications (expired or expiring within 7 days)
+    expiring_members = sorted(
+        [
+            {"id": o["id"], "name": o["name"], "pkg": o["pkg"],
+             "expires": o["expires"], "days_left": o["days_left"], "status": o["status"]}
+            for o in outs
+            if o["expires"] and o["status"] != "inactive"
+            and (o["status"] == "expired" or (o["days_left"] is not None and o["days_left"] <= 7))
+        ],
+        key=lambda o: o["days_left"] if o["days_left"] is not None else 9999,
+    )
+
+    # 3. Latest 8 payment transactions
+    pays = db.scalars(select(Payment).order_by(Payment.paid_on.desc(), Payment.id.desc()).limit(8)).all()
+    recent_payments = [{**payment_out(p), "status": "Paid"} for p in pays]
+
+    # 4. Membership distribution by package
+    pkgs = db.scalars(select(Package).order_by(Package.days.asc(), Package.id.asc())).all()
+    pkg_counts: dict[str, int] = {}
+    for o in outs:
+        key = o["pkg"] or "Unassigned"
+        pkg_counts[key] = pkg_counts.get(key, 0) + 1
+    membership_distribution = [{"label": pk.name, "value": pkg_counts.pop(pk.name, 0)} for pk in pkgs]
+    for extra_name, count in pkg_counts.items():
+        if count > 0:
+            membership_distribution.append({"label": extra_name, "value": count})
+
     t = attendance_count(db, today, today)
     y = attendance_count(db, today - timedelta(days=1), today - timedelta(days=1))
-    return {"today_attendance": t, "vs_yesterday": t - y, "total_members": len(members),
-            "active_members": states.count("active"), "expired_members": states.count("expired"),
-            "monthly_revenue": revenue_between(db, today.replace(day=1), today), "recent": recent}
+    return {
+        "today_attendance": t,
+        "vs_yesterday": t - y,
+        "total_members": len(members),
+        "active_members": states.count("active"),
+        "expired_members": states.count("expired"),
+        "monthly_revenue": revenue_between(db, today.replace(day=1), today),
+        "today_payments": revenue_between(db, today, today),
+        "recent": recent,
+        "monthly_revenue_12": monthly_revenue_12,
+        "expiring_members": expiring_members,
+        "recent_payments": recent_payments,
+        "membership_distribution": membership_distribution,
+    }
 
 
 def month_range(y: int, m: int):
@@ -183,3 +244,33 @@ def put_settings(d: SettingsIn, db: Session = Depends(get_db), _=Depends(admin_o
         db.add(row)
     db.commit()
     return read_settings(db)
+
+
+@router.get("/public/home")
+def public_home(db: Session = Depends(get_db)):
+    """Public landing-page data: packages, active trainers, and public gym contact info."""
+    pkgs = db.scalars(select(Package).order_by(Package.days.asc(), Package.id.asc())).all()
+    trainers = [
+        {
+            "id": t.id,
+            "name": t.user.name,
+            "spec": t.spec,
+            "years": t.years,
+            "schedule": t.schedule,
+            "bio": t.bio,
+            "phone": t.phone,
+        }
+        for t in db.scalars(select(Trainer).order_by(Trainer.id.asc()))
+        if t.user.active
+    ]
+    s = read_settings(db)
+    return {
+        "packages": [{"id": p.id, "name": p.name, "days": p.days, "price": float(p.price)} for p in pkgs],
+        "trainers": trainers,
+        "gym": {
+            "name": s["gym_name"] or "FitTrack Gym",
+            "phone": s["gym_phone"] or "0911 000 000",
+            "email": s["gym_email"] or "info@fittrack.local",
+            "address": s["gym_address"] or "Wolkite, Ethiopia",
+        },
+    }

@@ -20,6 +20,11 @@ class PasswordChange(BaseModel):
     new_password: str = Field(min_length=8, max_length=72)
 
 
+class ProfileUpdateIn(BaseModel):
+    name: str = Field(min_length=2, max_length=100)
+    phone: str | None = Field(default=None, min_length=7, max_length=30)
+
+
 class RegisterIn(BaseModel):
     name: str = Field(min_length=2, max_length=100)
     phone: str = Field(min_length=7, max_length=30)
@@ -69,6 +74,22 @@ class PaymentIn(BaseModel):
     package_id: int | None = None
     method: Method = "cash"
     amount: float = Field(gt=0)
+
+
+class CashPaymentIn(BaseModel):
+    member_id: str
+    package_id: int | None = None
+    amount: float = Field(gt=0)
+    activate_membership: bool = True
+
+
+class CorrectionIn(BaseModel):
+    requested_amount: float = Field(gt=0)
+    reason: str = Field(min_length=5, max_length=300)
+
+
+class CorrectionReviewIn(BaseModel):
+    action: Literal["approve", "reject"]
 
 
 class TrainerIn(BaseModel):

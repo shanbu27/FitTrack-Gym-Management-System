@@ -6,7 +6,6 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
 <link rel="stylesheet" href="../assets/css/style.css">
-
 </head>
 <body>
 <div class="app">
@@ -49,58 +48,56 @@
   </div>
   <div class="table-wrap"><table>
     <thead><tr><th>Date</th><th>Day</th><th>Time</th></tr></thead>
-    <tbody id="logBody"></tbody>
+    <tbody id="logBody"><tr><td colspan="3" style="text-align:center;color:var(--muted)">Loading...</td></tr></tbody>
   </table></div>
 </section>
+</main>
+</div>
+<div class="toast" id="toast"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="../assets/js/data.js"></script>
+<script src="../assets/js/app.js"></script>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/ui.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-FT.fillUser();
+const esc = API.esc, row = UI.row;
+
 const monthName = ym => new Date(ym + '-01T00:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-let mine = [], qrDrawn = false;
+let mine = [];
 
-function drawQr(me) {
-  if (qrDrawn) return;
-  qrDrawn = true;
-  $('qrId').textContent = me.id;
+function drawQr(id) {
+  $('qrId').textContent = id;
+  // The QR holds only the member ID. The scanner at the door asks the server if entry is allowed.
   if (typeof QRCode === 'undefined') { $('qrWrap').style.display = 'none'; return; }
-  new QRCode($('qr'), { text: me.id, width: 180, height: 180, correctLevel: QRCode.CorrectLevel.M });
-}
-
-function render() {
-  const me = FT.currentMember();
-  if (!me) { $('logBody').innerHTML = '<tr><td colspan="3" style="text-align:center;color:var(--muted)">We could not find your member account. Ask the reception desk for help.</td></tr>'; $('qrWrap').style.display = 'none'; return; }
-  drawQr(me);
-
-  mine = FT.getAttendance().filter(a => a.memberId === me.id).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
-  const month = FT.today().slice(0, 7);
-
-  $('stats').innerHTML =
-    '<div class="stat hero"><div class="label">Check-ins this month</div><div class="value">' + mine.filter(a => a.date.startsWith(month)).length + '</div></div>' +
-    '<div class="stat"><div class="label">Total check-ins</div><div class="value">' + mine.length + '</div></div>' +
-    '<div class="stat"><div class="label">Last visit</div><div class="value" style="font-size:26px">' + (mine.length ? FT.date(mine[0].date) : '-') + '</div></div>';
-
-  const months = [...new Set(mine.map(a => a.date.slice(0, 7)))];
-  const current = $('monthFilter').value;
-  $('monthFilter').innerHTML = '<option value="">All months</option>' + months.map(m => '<option value="' + m + '">' + monthName(m) + '</option>').join('');
-  $('monthFilter').value = months.includes(current) ? current : '';
-  showLog();
+  new QRCode($('qr'), { text: id, width: 180, height: 180, correctLevel: QRCode.CorrectLevel.M });
 }
 
 function showLog() {
   const m = $('monthFilter').value, list = m ? mine.filter(a => a.date.startsWith(m)) : mine;
   $('logBody').innerHTML = list.length
-    ? list.map(a => '<tr><td>' + FT.date(a.date) + '</td><td>' + new Date(a.date + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'long' }) + '</td><td>' + FT.esc(a.time) + '</td></tr>').join('')
+    ? list.map(a => '<tr><td>' + UI.fmtDate(a.date) + '</td><td>' + new Date(a.date + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'long' }) + '</td><td>' + esc(a.time) + '</td></tr>').join('')
     : '<tr><td colspan="3" style="text-align:center;color:var(--muted)">No check-ins yet. Show your QR code at the door to record your first visit.</td></tr>';
 }
 
+async function load() {
+  try {
+    const me = await API.get('/me/profile');
+    mine = await API.get('/me/attendance');
+    drawQr(me.id);
+    $('stats').innerHTML =
+      '<div class="stat hero"><div class="label">Check-ins this month</div><div class="value">' + mine.filter(a => a.date.startsWith(UI.thisMonth)).length + '</div></div>' +
+      '<div class="stat"><div class="label">Total check-ins</div><div class="value">' + mine.length + '</div></div>' +
+      '<div class="stat"><div class="label">Last visit</div><div class="value" style="font-size:26px">' + (mine.length ? UI.fmtDate(mine[0].date) : '-') + '</div></div>';
+    const months = [...new Set(mine.map(a => a.date.slice(0, 7)))];
+    $('monthFilter').innerHTML = '<option value="">All months</option>' + months.map(m => '<option value="' + m + '">' + monthName(m) + '</option>').join('');
+    showLog();
+  } catch (err) {
+    $('logBody').innerHTML = '<tr><td colspan="3" style="text-align:center;color:var(--bad)">' + esc(err.message) + '</td></tr>';
+    $('qrWrap').style.display = 'none';
+  }
+}
 $('monthFilter').addEventListener('change', showLog);
-window.addEventListener('storage', render);
-render();
+
+if (API.guard(['member'])) { API.fillUser(); load(); }
 </script>
-</main>
-</div>
-<div class="toast" id="toast"></div>
-<script src="../assets/js/app.js"></script>
 </body></html>

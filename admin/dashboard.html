@@ -6,6 +6,13 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
 <link rel="stylesheet" href="../assets/css/style.css">
+<style>
+.dash-row{margin-top:16px}
+.dash-equal{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.chart-box{position:relative;height:270px;width:100%}
+.chart-empty{display:none;position:absolute;inset:0;align-items:center;justify-content:center;color:var(--muted);font-size:14px;text-align:center}
+@media(max-width:900px){.dash-equal{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
 <div class="app">
@@ -33,26 +40,21 @@
     <button class="btn menu-btn" data-menu aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
     <div><h1>Dashboard</h1><div class="sub">Gym overview for today</div></div>
   </div>
-  <div class="user"><div style="text-align:right"><strong>Administrator</strong><div class="sub">admin@fittrack.local</div></div><div class="avatar">A</div></div>
+  <div class="user"><div style="text-align:right"><strong id="uName">Administrator</strong><div class="sub" id="uId"></div></div><div class="avatar" id="uAvatar">A</div></div>
 </header>
 <section class="stats">
-  <div class="stat hero"><div class="label">Today's attendance</div><div class="value">86</div><small>14 more than yesterday</small></div>
-  <div class="stat"><div class="label">Total members</div><div class="value">412</div></div>
-  <div class="stat"><div class="label">Active members</div><div class="value">348</div></div>
-  <div class="stat"><div class="label">Expired members</div><div class="value">64</div></div>
-  <div class="stat"><div class="label">Monthly revenue</div><div class="value">186,400 <small>ETB</small></div></div>
+  <div class="stat hero"><div class="label">Today's attendance</div><div class="value" id="sToday">-</div><small id="sVs">&nbsp;</small></div>
+  <div class="stat"><div class="label">Total members</div><div class="value" id="sTotal">-</div></div>
+  <div class="stat"><div class="label">Active members</div><div class="value" id="sActive">-</div></div>
+  <div class="stat"><div class="label">Expired members</div><div class="value" id="sExpired">-</div></div>
+  <div class="stat"><div class="label">Monthly revenue</div><div class="value"><span id="sRev">-</span> <small>ETB</small></div></div>
 </section>
 <div class="grid-2">
   <section class="card">
     <div class="card-head"><h2>Recent registrations</h2><a class="btn btn-sm" href="members.html">View all members</a></div>
     <div class="table-wrap"><table>
       <thead><tr><th>Member ID</th><th>Name</th><th>Package</th><th>Joined</th><th>Status</th></tr></thead>
-      <tbody>
-        <tr><td>FT-0412</td><td>Hana Tesfaye</td><td>Monthly</td><td>27 Nov 2026</td><td><span class="badge ok">Active</span></td></tr>
-        <tr><td>FT-0411</td><td>Abel Mekonnen</td><td>3 Months</td><td>26 Nov 2026</td><td><span class="badge ok">Active</span></td></tr>
-        <tr><td>FT-0410</td><td>Selam Bekele</td><td>Monthly</td><td>25 Nov 2026</td><td><span class="badge warn">Expires in 3 days</span></td></tr>
-        <tr><td>FT-0409</td><td>Dawit Alemu</td><td>Yearly</td><td>24 Nov 2026</td><td><span class="badge ok">Active</span></td></tr>
-      </tbody>
+      <tbody id="recent"><tr><td colspan="5" style="text-align:center;color:var(--muted)">Loading...</td></tr></tbody>
     </table></div>
   </section>
   <section class="card">
@@ -65,8 +67,178 @@
     </div>
   </section>
 </div>
+<div class="grid-2 dash-row">
+  <section class="card">
+    <div class="card-head"><div><h2>Monthly revenue</h2><div class="sub">Last 12 months (ETB)</div></div><a class="btn btn-sm" href="reports.html">Full report</a></div>
+    <div class="chart-box">
+      <canvas id="revenueChart"></canvas>
+      <div class="chart-empty" id="revEmpty">No payment data recorded in the last 12 months.</div>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-head"><div><h2>Membership distribution</h2><div class="sub">Members by plan</div></div><a class="btn btn-sm" href="memberships.html">Plans</a></div>
+    <div class="chart-box">
+      <canvas id="distChart"></canvas>
+      <div class="chart-empty" id="distEmpty">No members assigned to plans yet.</div>
+    </div>
+  </section>
+</div>
+<div class="dash-equal">
+  <section class="card">
+    <div class="card-head"><div><h2>Membership expiry notifications</h2><div class="sub">Expired or expiring within 7 days</div></div><a class="btn btn-sm" href="members.html">Manage members</a></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Member</th><th>Plan</th><th>Expiry date</th><th>Status</th></tr></thead>
+      <tbody id="expiringBody"><tr><td colspan="4" style="text-align:center;color:var(--muted)">Loading...</td></tr></tbody>
+    </table></div>
+  </section>
+  <section class="card">
+    <div class="card-head"><div><h2>Recent payment activities</h2><div class="sub">Latest transactions</div></div><a class="btn btn-sm" href="payments.html">View all payments</a></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Member</th><th>Amount</th><th>Date</th><th>Method</th><th>Status</th></tr></thead>
+      <tbody id="paymentsBody"><tr><td colspan="5" style="text-align:center;color:var(--muted)">Loading...</td></tr></tbody>
+    </table></div>
+  </section>
+</div>
 </main>
 </div>
 <div class="toast" id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <script src="../assets/js/app.js"></script>
+<script src="../assets/js/api.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = API.esc;
+const fmtDate = s => s ? new Date(s + 'T00:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '-';
+const METHODS = { cash: 'Cash', telebirr: 'Telebirr', cbe: 'CBE Birr', bank: 'Bank transfer' };
+let revChart = null, distChart = null;
+
+function vsText(diff) {
+  if (diff === 0) return 'Same as yesterday';
+  return Math.abs(diff) + (diff > 0 ? ' more' : ' fewer') + ' than yesterday';
+}
+
+function badge(m) {
+  if (m.status === 'active') {
+    if (m.days_left != null && m.days_left <= 7) {
+      return '<span class="badge warn">' + (m.days_left === 0 ? 'Expires today' : 'Expires in ' + m.days_left + ' day' + (m.days_left === 1 ? '' : 's')) + '</span>';
+    }
+    return '<span class="badge ok">Active</span>';
+  }
+  if (m.status === 'expired') return '<span class="badge bad">Expired</span>';
+  if (m.status === 'pending') return '<span class="badge warn">Pending</span>';
+  return '<span class="badge warn">Inactive</span>';
+}
+
+function renderRevenueChart(series) {
+  if (revChart) revChart.destroy();
+  const hasData = series.some(x => x.value > 0);
+  $('revEmpty').style.display = hasData ? 'none' : 'flex';
+  $('revenueChart').style.display = hasData ? 'block' : 'none';
+  if (!hasData || typeof Chart === 'undefined') return;
+  revChart = new Chart($('revenueChart'), {
+    type: 'bar',
+    data: {
+      labels: series.map(x => x.label),
+      datasets: [{
+        label: 'Revenue (ETB)',
+        data: series.map(x => x.value),
+        backgroundColor: '#ff6a1a',
+        hoverBackgroundColor: '#e0560a',
+        borderRadius: 6,
+        maxBarThickness: 32
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: { label: ctx => 'ETB ' + Number(ctx.parsed.y).toLocaleString() }
+        }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: '#9097a3', font: { size: 11 } } },
+        y: {
+          beginAtZero: true,
+          grid: { color: '#2a2d33' },
+          ticks: {
+            color: '#9097a3',
+            callback: v => 'ETB ' + Number(v).toLocaleString()
+          }
+        }
+      }
+    }
+  });
+}
+
+function renderDistChart(series) {
+  if (distChart) distChart.destroy();
+  const total = series.reduce((s, x) => s + x.value, 0);
+  $('distEmpty').style.display = total > 0 ? 'none' : 'flex';
+  $('distChart').style.display = total > 0 ? 'block' : 'none';
+  if (!total || typeof Chart === 'undefined') return;
+  const palette = ['#ff6a1a', '#22c55e', '#f5b301', '#3b82f6', '#a855f7', '#9097a3'];
+  distChart = new Chart($('distChart'), {
+    type: 'doughnut',
+    data: {
+      labels: series.map(x => x.label),
+      datasets: [{
+        data: series.map(x => x.value),
+        backgroundColor: series.map((_, i) => palette[i % palette.length]),
+        borderColor: '#17181c',
+        borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '62%',
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: { color: '#eceef1', boxWidth: 12, padding: 14 }
+        },
+        tooltip: {
+          callbacks: { label: ctx => `${ctx.label}: ${ctx.parsed} member${ctx.parsed === 1 ? '' : 's'}` }
+        }
+      }
+    }
+  });
+}
+
+async function load() {
+  try {
+    const d = await API.get('/dashboard/summary');
+    $('sToday').textContent = d.today_attendance;
+    $('sVs').textContent = vsText(d.vs_yesterday);
+    $('sTotal').textContent = d.total_members;
+    $('sActive').textContent = d.active_members;
+    $('sExpired').textContent = d.expired_members;
+    $('sRev').textContent = Number(d.monthly_revenue).toLocaleString();
+    $('recent').innerHTML = d.recent.length
+      ? d.recent.map(m => `<tr><td>${esc(m.id)}</td><td>${esc(m.name)}</td><td>${esc(m.pkg || '-')}</td><td>${fmtDate(m.joined)}</td><td>${badge(m)}</td></tr>`).join('')
+      : '<tr><td colspan="5" style="text-align:center;color:var(--muted)">No members yet. Register the first one on the Members page.</td></tr>';
+
+    renderRevenueChart(d.monthly_revenue_12 || []);
+    renderDistChart(d.membership_distribution || []);
+
+    const exp = d.expiring_members || [];
+    $('expiringBody').innerHTML = exp.length
+      ? exp.map(m => `<tr><td>${esc(m.name)} <small style="color:var(--muted)">${esc(m.id)}</small></td><td>${esc(m.pkg || '-')}</td><td>${fmtDate(m.expires)}</td><td>${badge(m)}</td></tr>`).join('')
+      : '<tr><td colspan="4" style="text-align:center;color:var(--muted)">No expired or soon-to-expire memberships.</td></tr>';
+
+    const pays = d.recent_payments || [];
+    $('paymentsBody').innerHTML = pays.length
+      ? pays.map(p => `<tr><td>${esc(p.member)}</td><td>ETB ${Number(p.amt).toLocaleString()}</td><td>${fmtDate(p.date)}</td><td>${esc(METHODS[p.method] || p.method)}</td><td><span class="badge ok">${esc(p.status || 'Paid')}</span></td></tr>`).join('')
+      : '<tr><td colspan="5" style="text-align:center;color:var(--muted)">No payment transactions recorded yet.</td></tr>';
+  } catch (err) {
+    toast(err.message, true);
+    $('recent').innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--bad)">${esc(err.message)}</td></tr>`;
+    $('expiringBody').innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--bad)">${esc(err.message)}</td></tr>`;
+    $('paymentsBody').innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--bad)">${esc(err.message)}</td></tr>`;
+  }
+}
+if (API.guard(['admin', 'receptionist'])) { API.fillUser(); load(); }
+</script>
 </body></html>

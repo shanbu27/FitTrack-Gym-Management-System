@@ -25,6 +25,7 @@ def list_trainers(db: Session = Depends(get_db), user: User = Depends(get_curren
         rows = [r for r in rows if r["active"]]
         for r in rows:
             r.pop("email", None)
+            r.pop("members", None)
     return rows
 
 
